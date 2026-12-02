@@ -14,6 +14,7 @@ O trabalho compara, num experimento controlado, dois padrões de *stack* descrit
 | [`code/`](code/) | o experimento: as duas variantes, os cenários de mudança, os *scripts* de coleta e análise e as medições. Comece pelo [`code/README.md`](code/README.md) |
 | [`code/medicoes/`](code/medicoes/) | dados coletados (`cenarios.tsv`), tabelas da análise estatística e saída do TerraMetrics |
 | [`latex/`](latex/) | fonte do texto em LaTeX (abnTeX2) e o PDF compilado |
+| [`articles/busca_verificacao.tsv`](articles/busca_verificacao.tsv) | buscas de verificação da revisão da literatura (Quadro 4): bases, termos exatos, data e estudos recuperados |
 | [`.github/workflows/`](.github/workflows/) | integração contínua: validação das variantes e regeneração da variante A |
 
 ## Reproduzir
