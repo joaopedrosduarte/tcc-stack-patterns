@@ -1,0 +1,122 @@
+\chapter{Fundamentação Teórica}
+\label{chap:fundamentacao}
+
+Este capítulo apresenta os conceitos necessários para acompanhar o restante do trabalho. Ele começa pela Infraestrutura como Código e pelo Terraform, a ferramenta usada no experimento, segue para os padrões de \textit{stack}, que são o objeto da comparação, descreve o Kubernetes na \gls{AWS}, plataforma em que o experimento foi executado, e termina com os fundamentos de experimentação e análise estatística empregados na metodologia.
+
+\section{Infraestrutura como Código}
+\label{sec:iac}
+
+Infraestrutura como Código, ou \gls{IaC}, é a prática de definir em arquivos de código os servidores, as redes, os bancos de dados, as permissões e os demais elementos da infraestrutura, em vez de configurá-los manualmente, podendo, assim, aplicar as práticas da engenharia de \textit{software}: versionamento, revisão, testes e entrega contínua \cite{morris2025infrastructure}. A infraestrutura passa a ser de fácil reprodução e modificação a partir do código, o que permite criar ambientes idênticos, rastrear alterações e recuperar estados anteriores.
+
+Como visto no Capítulo~\ref{chap:introducao}, \citeonline{morris2025infrastructure} contrapõe a Idade do Ferro, em que mudar a infraestrutura é lento e arriscado, à Idade da Nuvem, em que recursos são criados e destruídos em minutos por meio de \glspl{API}. Nela, a questão central deixa de ser como evitar mudanças e passa a ser como fazê-las com segurança, e é a ela que a \gls{IaC} responde.
+
+Boa parte das ferramentas de \gls{IaC} para nuvem é declarativa: o código descreve o estado desejado da infraestrutura, e a ferramenta calcula e executa as operações necessárias para alcançá-lo. Esse é o modelo do Terraform.
+
+\section{Terraform}
+\label{sec:terraform}
+
+O Terraform \cite{hashicorp2026terraform} é uma ferramenta de \gls{IaC} declarativa, em que a infraestrutura é descrita em \gls{HCL}. Os conceitos a seguir são os usados neste trabalho.
+
+\subsection{Blocos e \textit{providers}}
+\label{subsec:terraform_blocos}
+
+Um código Terraform é composto de blocos. Os principais são:
+
+\begin{itemize}
+    \item \texttt{resource}: declara um recurso a ser gerenciado, como uma máquina virtual ou uma regra de \textit{firewall};
+    \item \texttt{data}: lê informações de algo que existe fora do controle daquele código, sem criá-lo nem alterá-lo;
+    \item \texttt{variable} e \texttt{output}: declaram, respectivamente, os parâmetros de entrada e os valores exportados;
+    \item \texttt{provider}: configura o \textit{plugin} que traduz os blocos em chamadas à \gls{API} de uma plataforma, como a \gls{AWS}, o Kubernetes e o Helm, usados neste trabalho.
+\end{itemize}
+
+Quando um bloco referencia um atributo de outro, como uma regra que usa o identificador de um grupo de segurança, o Terraform registra uma dependência entre eles e organiza as operações num grafo, executando em paralelo tudo o que não depende entre si. Dependências que não aparecem em referências precisam ser declaradas explicitamente, com o metargumento \texttt{depends\_on}; caso contrário, o Terraform não as conhece.
+
+\subsection{Estado, \textit{plan} e \textit{apply}}
+\label{subsec:terraform_estado}
+
+O Terraform mantém um arquivo de estado (\textit{state}), que associa cada bloco do código ao recurso real que ele gerencia. Esse arquivo pode ficar num \textit{backend} remoto, como o \textit{bucket} do Amazon S3 usado neste trabalho, o que permite o trabalho em equipe e a execução a partir de diferentes máquinas.
+
+O ciclo de trabalho tem duas etapas principais. No \texttt{terraform plan}, a ferramenta consulta a \gls{API} do provedor para conhecer o estado real de cada recurso registrado, compara-o com o código e calcula as operações necessárias: criar, alterar, substituir ou destruir. No \texttt{terraform apply}, essas operações são executadas. O plano pode ser gravado (\texttt{plan -out}) e depois aplicado exatamente como foi calculado. O \texttt{terraform destroy} remove todos os recursos registrados no estado.
+
+Uma consequência desse funcionamento é central para este trabalho: o custo do \texttt{plan} cresce, por padrão, com o número de recursos sob o estado, e não com o tamanho da mudança \cite{hashicorp2026terraform}. Para alterar um único recurso, o Terraform ainda consulta todos os outros registrados no mesmo estado.
+
+\subsection{Raízes e estados remotos}
+\label{subsec:terraform_raizes}
+
+Cada diretório em que o Terraform é executado constitui um \textit{root module}, aqui chamado de \emph{raiz}, e tem seu próprio estado. Uma infraestrutura pode ser dividida em várias raízes, cada uma planejada e aplicada separadamente. Para que uma raiz use valores produzidos por outra, o Terraform oferece a leitura \texttt{terraform\_remote\_state}, que lê as saídas gravadas no estado de outra raiz (Código~\ref{lst:remote_state}).
+
+\begin{lstlisting}[language={}, caption={Leitura do estado remoto da raiz \texttt{iam} na raiz \texttt{eks} do repositório estudado.}, label={lst:remote_state}]
+data "terraform_remote_state" "iam" {
+  backend = "s3"
+  config = {
+    bucket = var.state_bucket
+    key    = "modules/iam/terraform.tfstate"
+    region = "us-east-2"
+  }
+}
+
+# uso: data.terraform_remote_state.iam.outputs.eks_cluster_role_arn
+\end{lstlisting}
+
+Diferentemente de uma referência direta, que o Terraform verifica a cada plano, essa leitura obtém o que a outra raiz gravou na última vez em que foi aplicada. \citeonline{sokolowski2023decentralizing} observam que referências desse tipo entre \textit{stacks} são dinamicamente tipadas: se a raiz de origem não tiver sido aplicada, ou se o formato de suas saídas mudar, a implantação da raiz dependente falha, e essa falha não pode ser detectada antes de a implantação começar.
+
+\subsection{Arquivos de \textit{override}}
+\label{subsec:terraform_override}
+
+O Terraform permite sobrescrever atributos de blocos existentes por meio de arquivos cujo nome termina em \texttt{\_override.tf}. O conteúdo desses arquivos é mesclado ao dos blocos de mesmo nome, alterando apenas os atributos declarados. O experimento usa esse mecanismo para aplicar dois dos cenários de mudança sem editar o código das variantes.
+
+\section{Padrões de \textit{stack}}
+\label{sec:padroes_stack}
+
+\citeonline{morris2025infrastructure} chama de \textit{stack} uma coleção de recursos de infraestrutura definida, provisionada e alterada como uma unidade, o que no Terraform corresponde a uma raiz com seu estado. A forma de agrupar recursos em \textit{stacks} determina o que muda junto, o que pode ser alterado de forma independente e o que uma operação pode atingir. Esse último aspecto é o raio de impacto (\textit{blast radius}): o conjunto de recursos que uma mudança, correta ou não, pode afetar. Ao tratar do dimensionamento e da estruturação de \textit{stacks}, o autor descreve diversos padrões \cite[p.~109]{morris2025infrastructure}. Entre eles estão os quatro resumidos no Quadro~\ref{quad:padroes_stack}.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Padrões de \textit{stack}.}
+\label{quad:padroes_stack}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.6cm}|>{\raggedright\arraybackslash}p{4.8cm}|}
+\hline
+\textbf{Padrão} & \textbf{Organização} & \textbf{Consequência} \\
+\hline
+\textit{Monolithic Stack} & Toda a infraestrutura de um sistema, ou de vários, num único \textit{stack}. & Tratado pelo autor como antipadrão: qualquer mudança envolve o conjunto inteiro, e o raio de impacto é máximo. \\
+\hline
+\textit{Application Group Stack} & A infraestrutura de várias aplicações relacionadas num mesmo \textit{stack}. & As aplicações do grupo mudam juntas, mesmo quando só uma precisaria mudar. \\
+\hline
+\textit{Single Service Stack} & A infraestrutura de cada aplicação ou serviço implantável num \textit{stack} próprio. & Alinha a fronteira da infraestrutura à da aplicação; serviços mudam de forma independente. \\
+\hline
+\textit{Micro Stack} & A infraestrutura de um único serviço dividida em vários \textit{stacks}, em geral por camada. & Partes que mudam em ritmos diferentes ficam separadas, ao custo de integrar os \textit{stacks} entre si. \\
+\hline
+\end{tabular}
+\fonteadapt{\citeonline[p.~113--119]{morris2025infrastructure}}
+\end{quadro}
+
+Esses quatro padrões podem ser ordenados pelo tamanho do \textit{stack}, do maior ao menor. Os dois intermediários pressupõem a existência de várias aplicações, pois são definidos pela relação entre \textit{stacks} e aplicações; os dois extremos podem ser aplicados a um único sistema, e são esses os comparados neste trabalho. \citeonline{ntentos2022assessing} propõem métricas para verificar a conformidade de uma implantação a esses padrões; o Capítulo~\ref{chap:metodologia} discute por que elas não se aplicam ao artefato estudado.
+
+\section{Kubernetes e Amazon EKS}
+\label{sec:kubernetes}
+
+O Kubernetes \cite{kubernetes2026docs} é uma plataforma de orquestração de contêineres. Um \textit{cluster} Kubernetes é formado por um plano de controle, que mantém o estado desejado do sistema e decide onde cada carga de trabalho é executada, e por nós (\textit{nodes}), as máquinas em que os contêineres efetivamente rodam.
+
+O funcionamento do Kubernetes baseia-se em controladores: processos que observam continuamente objetos declarados no \textit{cluster} e agem para que o estado real corresponda ao declarado. Alguns controladores criam recursos fora do \textit{cluster}. É o caso do \textit{AWS Load Balancer Controller}, que, ao observar um objeto \textit{Ingress}, que declara como o tráfego externo chega a um serviço, cria um \gls{ALB} na \gls{AWS}. Para garantir que esses recursos externos sejam removidos, o controlador marca o objeto com um \textit{finalizer}: o objeto só é efetivamente apagado depois que o controlador remove o \gls{ALB} e retira a marca. Se o controlador não estiver em execução, o objeto permanece retido indefinidamente.
+
+Componentes como esse controlador são instalados no \textit{cluster} por meio do Helm, um gerenciador de pacotes para Kubernetes, cujos pacotes são chamados de \textit{charts} e têm versões próprias.
+
+O \gls{EKS} \cite{aws2026eks} é o serviço gerenciado de Kubernetes da \gls{AWS}. A \gls{AWS} opera o plano de controle, e o usuário define os nós por meio de \textit{managed node groups}: grupos de instâncias criados a partir de um \textit{template} de lançamento, que especifica, entre outros atributos, o tipo de instância. Os nós podem ser instâncias sob demanda (\textit{on-demand}) ou instâncias \textit{spot}, que aproveitam capacidade ociosa a preço reduzido, mas podem ser interrompidas pela \gls{AWS}. Alterar o \textit{template} de lançamento faz o \gls{EKS} substituir os nós gradualmente. Para que componentes como o \textit{Load Balancer Controller} acessem a \gls{API} da \gls{AWS} com permissões próprias, o \gls{EKS} usa um provedor \gls{OIDC} associado ao \textit{cluster}, por meio do qual contas de serviço do Kubernetes assumem papéis \gls{IAM}, mecanismo conhecido como \gls{IRSA}.
+
+\section{Experimentação e análise estatística}
+\label{sec:fundamentos_experimento}
+
+Um experimento controlado manipula deliberadamente um ou mais fatores, isto é, variáveis independentes cujo valor varia, e mede seu efeito sobre as variáveis dependentes, mantendo as demais condições constantes \cite{wohlin2012experimentation}. Mais especificamente, um fator é uma característica que o pesquisador altera de propósito para observar o que acontece com o resultado, e tudo o mais que poderia influenciar o resultado é mantido igual entre as execuções. Cada valor assumido pelo fator, isto é, cada alternativa comparada, é chamado de tratamento. Neste trabalho, o fator é o padrão de \textit{stack}, e os tratamentos são o \textit{Monolithic Stack} e o \textit{Micro Stack}. Ademais, a ferramenta, os recursos e a região permanecem os mesmos; esses elementos são chamados de variáveis controladas, que são simplesmente variáveis independentes mantidas em valores fixos.
+
+A confiabilidade das conclusões é examinada sob quatro aspectos: a validade de conclusão, que diz respeito à relação estatística entre tratamento e resultado; a validade interna, que trata de fatores alheios ao tratamento que possam explicar o resultado; a validade de construto, que avalia se as medidas representam os conceitos pretendidos; e a validade externa, que trata da generalização \cite{wohlin2012experimentation}. Esses quatro aspectos organizam a discussão das limitações deste estudo no Capítulo~\ref{chap:ameacas_validade}.
+
+Um teste estatístico parte de uma hipótese nula ($H_0$), a suposição de que o fator não tem efeito, isto é, de que as diferenças entre os grupos se devem apenas ao acaso. O teste não prova que existe um efeito; ele verifica se os dados são improváveis demais para que essa suposição se sustente. Para isso, calcula-se o valor-$p$: a probabilidade de observar uma diferença ao menos tão grande quanto a obtida caso $H_0$ fosse verdadeira. Quando o valor-$p$ fica abaixo de um limiar fixado antes da análise, em geral $\alpha = 0{,}05$, rejeita-se $H_0$ em favor da hipótese alternativa ($H_1$), a de que há efeito. Não rejeitar $H_0$, por outro lado, não demonstra que os grupos são iguais; indica apenas que os dados não bastam para afirmar a diferença. Neste trabalho, $H_0$ afirma que os tempos das duas variantes provêm da mesma distribuição.
+
+Para comparar duas amostras independentes sem supor que os dados sigam uma distribuição normal, usa-se o teste de Mann--Whitney \cite{mann1947test}. Em vez dos valores medidos, ele trabalha com postos: as observações dos dois grupos são ordenadas em conjunto, e cada uma recebe sua posição nessa ordem. O teste verifica, então, se as de um grupo tendem a ocupar posições mais altas que as do outro. A estatística $U$ conta, entre todos os pares formados por uma observação de cada grupo, quantos têm a observação do primeiro grupo maior que a do segundo. Para amostras pequenas e sem empates, a distribuição de $U$ sob a hipótese nula pode ser calculada exatamente. Por trabalhar com postos, o teste é pouco afetado por medições isoladas muito acima das demais. Neste trabalho, cada comparação opõe as 12 medições de uma variante às 12 da outra, num mesmo cenário e numa mesma fase.
+
+O teste de Mann--Whitney supõe, além disso, que as observações sejam independentes, isto é, que o valor de uma medição não dependa das anteriores. Quando as medições são feitas em sequência, essa suposição pode falhar de três formas. O tempo pode crescer ou cair ao longo da sequência, o que se chama tendência. A primeira medição pode ser mais lenta, enquanto o sistema ainda não atingiu um regime estável, o que se chama aquecimento. E medições vizinhas podem se parecer mais entre si do que medições distantes. A tendência pode ser medida pela correlação de Spearman \cite{spearman1904proof}, que, como o teste de Mann--Whitney, trabalha com postos: ela compara a ordem de execução das medições com a ordem dos seus valores. Ela varia de $-1$ a $1$ e vale $1$ quando cada medição é maior que a anterior, $-1$ quando é sempre menor e $0$ quando não há relação entre a posição e o valor. A semelhança entre medições vizinhas é medida pela autocorrelação de defasagem 1, a correlação entre cada medição e a seguinte. Ela é positiva quando valores altos tendem a ser seguidos de valores altos e negativa quando se alternam com valores baixos. Para saber se um valor dessas medidas pode ser obra do acaso, usa-se um teste de permutação: a ordem das medições é embaralhada milhares de vezes, e o valor-$p$ é a proporção de embaralhamentos que produzem uma medida ao menos tão extrema quanto a observada.
+
+Quando vários testes são feitos sobre os mesmos dados, a probabilidade de ao menos um falso positivo cresce com o número de testes: com 22 testes ao nível de 5\%, essa chance chegaria a cerca de 68\% se os testes fossem independentes e nenhuma diferença real existisse. O procedimento de \citeonline{holm1979simple} controla essa probabilidade ajustando os valores-$p$ em sequência, do menor para o maior. Ele oferece a mesma garantia que a correção de Bonferroni, que divide o nível de significância pelo número de testes, mas rejeita sempre ao menos as mesmas hipóteses que ela.
+
+Um valor-$p$ pequeno indica que a diferença dificilmente se deve ao acaso, mas nada diz sobre o seu tamanho. Por isso, usa-se também uma medida de tamanho de efeito. Para o teste de Mann--Whitney, uma medida natural é a correlação rank-bisserial \cite{kerby2014simple}, $r = 2U/(n_1 n_2) - 1$, que varia de $-1$ a $1$ e corresponde à diferença entre a proporção de pares em que o primeiro grupo é maior e a proporção em que é menor. Um valor de $r = 1$ ou $-1$ significa que todas as medições de um grupo superam todas as do outro; $r = 0$, que nenhum dos grupos tende a superar o outro. Com amostras de baixa dispersão, diferenças muito pequenas podem ser estatisticamente significativas sem ter relevância prática, e é a combinação do valor-$p$, do tamanho de efeito e da diferença absoluta que permite julgá-las.

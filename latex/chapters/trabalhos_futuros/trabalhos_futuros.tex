@@ -1,0 +1,36 @@
+\chapter{Trabalhos futuros}
+\label{chap:trabalhos_futuros}
+
+As limitações discutidas no Capítulo~\ref{chap:ameacas_validade} e as questões deixadas fora do escopo durante o planejamento apontam caminhos para estudos posteriores. Eles estão agrupados abaixo conforme o aspecto do trabalho que estendem.
+
+\section{Ampliar a comparação}
+\label{sec:futuros_comparacao}
+
+\textbf{Os demais padrões de \textit{stack}.} O experimento comparou dois dos padrões de \textit{stack} descritos por \citeonline{morris2025infrastructure}. O \textit{Single Service Stack} e o \textit{Application Group Stack} ficaram de fora porque pressupõem várias aplicações, e o artefato estudado é um único sistema. Um estudo que os inclua precisa de um artefato com vários serviços implantáveis, preferencialmente publicado por terceiros, pelos mesmos motivos que levaram este trabalho a adotar um repositório existente. Um exemplo seria um \textit{cluster} com aplicações que tenham infraestrutura própria, como banco de dados e filas.
+
+\textbf{Outros artefatos, provedores e ferramentas.} Os resultados vêm de um único sistema, com 43 blocos de recurso, num único provedor. Repetir o experimento com infraestruturas maiores permitiria verificar se o custo de planejar um \textit{stack} monolítico cresce com o número de recursos, como sugerem os resultados. Outros provedores de nuvem e o OpenTofu, alternativa de código aberto ao Terraform, ampliariam a validade externa.
+
+\textbf{Cenários que atravessam fronteiras.} Nenhum dos quatro cenários alterou uma saída consumida por outro \textit{stack}. Cenários desse tipo, como renomear o \textit{cluster}, alterar sub-redes ou trocar a política de rede, mostrariam o custo do \textit{Micro Stack} justamente onde ele deve ser maior: quando a mudança precisa se propagar e os \textit{stacks} precisam ser aplicados em sequência.
+
+\section{Fortalecer o desenho experimental}
+\label{sec:futuros_desenho}
+
+\textbf{Intercalar as variantes.} A principal ameaça interna do estudo é a coleta das variantes em dias diferentes. Com duas contas, ou com nomes de recursos distintos por variante, as duas poderiam ser provisionadas ao mesmo tempo e as repetições intercaladas em ordem aleatória, o que eliminaria o efeito do dia da coleta.
+
+\textbf{Executar dentro da nuvem.} Executar as medições a partir de uma máquina na mesma região da infraestrutura, como faria uma pipeline de integração contínua, removeria a latência da rede doméstica e da \gls{VPN}. Os tempos absolutos ficariam mais próximos dos de uma operação real, e a dispersão provavelmente diminuiria.
+
+\textbf{Medir o raio de impacto de erros.} A redução do raio de impacto potencial, de 43 para 14 recursos sob um estado, só se manifesta quando algo dá errado. Um experimento com injeção de falhas, em que uma mudança incorreta é aplicada deliberadamente a cada variante, mediria o dano efetivo e o tempo de recuperação, que este estudo não observou.
+
+\section{Incluir o fator humano}
+\label{sec:futuros_humano}
+
+O experimento mediu o custo computacional das mudanças, mas não o custo humano de compreendê-las, revisá-las e coordená-las entre \textit{stacks}. \citeonline{queval2025understandability} mostram que é possível medir a compreensibilidade de práticas de acoplamento em \gls{IaC} com participantes. Um estudo nesses moldes, em que profissionais executassem os mesmos cenários sobre as duas variantes, mediria o que o tempo de máquina não captura: quanto tempo se leva para entender o que uma mudança afeta, e com que frequência se erra.
+
+\section{Ferramentas e estruturas adjacentes}
+\label{sec:futuros_ferramentas}
+
+\textbf{Orquestração de \textit{stacks}.} Ferramentas como o Terragrunt \cite{gruntwork2026terragrunt} organizam um \textit{Micro Stack} declarando explicitamente as dependências entre \textit{stacks} e executando apenas os afetados por uma mudança. Elas atacam exatamente o custo identificado neste trabalho: decidir quais \textit{stacks} planejar. Durante o levantamento bibliográfico, uma busca pelo termo no arXiv e no Crossref não retornou nenhum resultado, e os artigos do acervo que o mencionam o fazem apenas para declarar que não o estudaram. O efeito dessas ferramentas sobre o custo de manutenção é, portanto, uma lacuna aberta.
+
+\textbf{Estrutura de repositórios.} A escolha entre \textit{monorepo} e \textit{polirepo}, isto é, entre organizar o código de \gls{IaC} em um único repositório ou em vários, é uma decisão vizinha à da escolha do padrão de \textit{stack}, e era um dos objetivos iniciais deste trabalho. Nenhum estudo empírico sobre o tema foi encontrado no levantamento, apenas literatura profissional. Um experimento sobre essa decisão exigiria um desenho próprio, com o histórico de mudanças e a coordenação entre equipes como variáveis centrais.
+
+\textbf{Detecção de dependências de ordem não declaradas.} As três falhas operacionais observadas tinham a mesma causa: dependências de ordem que o código não declarava e que a fronteira entre \textit{stacks} escondia. Ferramentas de análise estática poderiam detectar parte desses casos, como leituras de dados que dependem de recursos da mesma raiz ou objetos Kubernetes destruídos em paralelo com o controlador que os administra. Outra estratégia é usar a própria reorganização de \textit{stacks} como teste, fundindo e dividindo raízes para revelar dependências implícitas, como ocorreu acidentalmente neste trabalho.

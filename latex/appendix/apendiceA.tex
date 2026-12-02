@@ -1,0 +1,107 @@
+\chapter{Estatísticas descritivas das medições}
+\label{apen:descritivas}
+
+Este apêndice apresenta as estatísticas descritivas completas das medições de tempo, em segundos, para cada cenário, fase, medida e variante, com $N = 12$ repetições em todos os casos. As medianas e as comparações correspondentes estão no Capítulo~\ref{chap:resultados}. Na variante A, que tem uma única raiz, o \texttt{plan} da raiz afetada e o \texttt{plan} total coincidem e aparecem numa só linha; no cenário 4, o mesmo vale para a variante B, pois a raiz afetada é a última. Os dados brutos e o \textit{script} que gera estas tabelas estão no repositório do trabalho.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Estatísticas descritivas, em segundos, do cenário 3: regra de \textit{security group}.}
+\label{tab:descritivas_c3}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrrrrr}
+\hline
+\textbf{Fase} & \textbf{Var.} & \textbf{Medida} & \textbf{Média} & \textbf{Mediana} & \textbf{DP} & \textbf{Mín.} & \textbf{Máx.} & \textbf{Assim.} \\
+\hline
+mudança & A & \texttt{plan} & 12,17 & 12,17 & 0,31 & 11,76 & 12,79 & 0,46 \\
+ & B & \texttt{plan} (raiz afetada) & 6,40 & 6,29 & 0,45 & 5,90 & 7,50 & 1,56 \\
+ & B & \texttt{plan} (total) & 15,85 & 15,65 & 0,69 & 15,18 & 17,35 & 1,49 \\
+ & A & \texttt{apply} & 5,37 & 5,32 & 0,22 & 5,11 & 5,91 & 1,33 \\
+ & B & \texttt{apply} & 4,78 & 4,76 & 0,13 & 4,64 & 5,12 & 1,45 \\
+\hline
+reversão & A & \texttt{plan} & 12,12 & 12,01 & 0,37 & 11,59 & 12,82 & 0,63 \\
+ & B & \texttt{plan} (raiz afetada) & 5,96 & 5,92 & 0,17 & 5,71 & 6,29 & 0,67 \\
+ & B & \texttt{plan} (total) & 15,76 & 15,66 & 0,38 & 15,28 & 16,38 & 0,32 \\
+ & A & \texttt{apply} & 5,02 & 4,91 & 0,39 & 4,69 & 6,19 & 2,92 \\
+ & B & \texttt{apply} & 4,56 & 4,46 & 0,24 & 4,34 & 5,17 & 1,76 \\
+\hline
+\end{tabular}
+\fonteautor
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Estatísticas descritivas, em segundos, do cenário 1: adição de \textit{node group}.}
+\label{tab:descritivas_c1}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrrrrr}
+\hline
+\textbf{Fase} & \textbf{Var.} & \textbf{Medida} & \textbf{Média} & \textbf{Mediana} & \textbf{DP} & \textbf{Mín.} & \textbf{Máx.} & \textbf{Assim.} \\
+\hline
+mudança & A & \texttt{plan} & 13,12 & 12,94 & 0,85 & 12,02 & 15,59 & 2,41 \\
+ & B & \texttt{plan} (raiz afetada) & 6,38 & 6,41 & 0,13 & 6,05 & 6,52 & −1,41 \\
+ & B & \texttt{plan} (total) & 17,38 & 17,37 & 0,41 & 16,67 & 18,27 & 0,19 \\
+ & A & \texttt{apply} & 144,8 & 144,5 & 0,92 & 144,1 & 147,4 & 2,54 \\
+ & B & \texttt{apply} & 143,2 & 143,7 & 1,94 & 137,0 & 144,0 & −3,42 \\
+\hline
+reversão & A & \texttt{plan} & 14,46 & 13,00 & 4,13 & 12,22 & 26,28 & 2,63 \\
+ & B & \texttt{plan} (raiz afetada) & 6,17 & 6,13 & 0,14 & 5,99 & 6,44 & 0,51 \\
+ & B & \texttt{plan} (total) & 18,33 & 17,01 & 5,50 & 15,88 & 35,70 & 3,41 \\
+ & A & \texttt{apply} & 133,9 & 132,3 & 3,90 & 132,1 & 142,5 & 2,05 \\
+ & B & \texttt{apply} & 143,8 & 131,9 & 35,26 & 131,4 & 255,0 & 3,39 \\
+\hline
+\end{tabular}
+\fonteautor
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Estatísticas descritivas, em segundos, do cenário 4: atualização do \textit{chart} Helm.}
+\label{tab:descritivas_c4}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrrrrr}
+\hline
+\textbf{Fase} & \textbf{Var.} & \textbf{Medida} & \textbf{Média} & \textbf{Mediana} & \textbf{DP} & \textbf{Mín.} & \textbf{Máx.} & \textbf{Assim.} \\
+\hline
+mudança & A & \texttt{plan} & 13,25 & 12,82 & 1,35 & 11,82 & 16,67 & 1,59 \\
+ & B & \texttt{plan} & 10,78 & 10,88 & 0,68 & 9,52 & 11,70 & −0,59 \\
+ & A & \texttt{apply} & 55,71 & 53,61 & 5,12 & 52,18 & 70,52 & 2,50 \\
+ & B & \texttt{apply} & 51,98 & 51,96 & 0,82 & 50,70 & 53,35 & 0,12 \\
+\hline
+reversão & A & \texttt{plan} & 14,32 & 13,89 & 1,41 & 12,83 & 17,85 & 1,82 \\
+ & B & \texttt{plan} & 10,91 & 10,89 & 0,44 & 10,17 & 11,52 & −0,17 \\
+ & A & \texttt{apply} & 53,65 & 53,24 & 2,23 & 51,41 & 57,78 & 0,92 \\
+ & B & \texttt{apply} & 51,58 & 51,78 & 0,78 & 50,40 & 52,87 & 0,00 \\
+\hline
+\end{tabular}
+\fonteautor
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Estatísticas descritivas, em segundos, do cenário 2: alteração do tipo de instância.}
+\label{tab:descritivas_c2}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrrrrr}
+\hline
+\textbf{Fase} & \textbf{Var.} & \textbf{Medida} & \textbf{Média} & \textbf{Mediana} & \textbf{DP} & \textbf{Mín.} & \textbf{Máx.} & \textbf{Assim.} \\
+\hline
+mudança & A & \texttt{plan} & 15,36 & 14,94 & 1,72 & 13,54 & 19,37 & 1,25 \\
+ & B & \texttt{plan} (raiz afetada) & 6,76 & 6,52 & 0,85 & 6,09 & 9,37 & 3,05 \\
+ & B & \texttt{plan} (total) & 19,98 & 19,70 & 1,16 & 18,51 & 22,65 & 1,33 \\
+ & A & \texttt{apply} & 885,9 & 877,4 & 83,95 & 703,3 & 1.092,5 & 0,51 \\
+ & B & \texttt{apply} & 896,7 & 885,8 & 58,98 & 783,0 & 1.037,7 & 0,72 \\
+\hline
+reversão & A & \texttt{plan} & 15,58 & 15,13 & 1,66 & 13,54 & 19,03 & 0,75 \\
+ & B & \texttt{plan} (raiz afetada) & 6,41 & 6,42 & 0,17 & 6,09 & 6,70 & −0,27 \\
+ & B & \texttt{plan} (total) & 20,21 & 20,35 & 0,86 & 18,81 & 21,36 & −0,47 \\
+ & A & \texttt{apply} & 884,7 & 876,7 & 35,42 & 835,3 & 988,7 & 2,46 \\
+ & B & \texttt{apply} & 887,6 & 875,6 & 46,21 & 844,1 & 1.017,7 & 2,24 \\
+\hline
+\end{tabular}
+\fonteautor
+\end{table}

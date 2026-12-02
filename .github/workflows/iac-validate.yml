@@ -1,0 +1,50 @@
+name: IaC — validate
+
+# Roda sem credenciais AWS: fmt, init offline e validate nas tres variantes.
+# E a pipeline que da o check verde em todo commit.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "code/**"
+      - ".github/workflows/iac-validate.yml"
+  pull_request:
+    paths:
+      - "code/**"
+      - ".github/workflows/iac-validate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    name: terraform fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.6
+          terraform_wrapper: false
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive -diff code/
+
+  validate:
+    name: validate (variante ${{ matrix.variante }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [a, b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.6
+          terraform_wrapper: false
+      - name: validate
+        run: ./code/tools/run_variant.sh ${{ matrix.variante }} validate
+      - name: cenarios de mudanca
+        run: for c in 1 2 3 4; do ./code/tools/run_scenario.sh ${{ matrix.variante }} $c validate; done

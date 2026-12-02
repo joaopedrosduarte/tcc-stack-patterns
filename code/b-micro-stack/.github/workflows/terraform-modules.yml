@@ -1,0 +1,119 @@
+name: Terraform
+
+on:
+  # push:
+  #   branches:
+  #     - main
+  #     - master
+  pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "**/*"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action to perform (Apply, Destory or plan)"
+        required: true
+        default: "plan"
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+          - output
+          - refresh
+      environment:
+        description: "Environment (dev, staging, prod)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      module:
+        description: "Terraform Module to Deploy (vpc, s3, sns, eks)"
+        required: true
+        type: choice
+        default: "eks"
+        options:
+          - iam
+          - vpc
+          - eks
+          - helm
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    env:
+      TF_VERSION: 1.8.3
+      TF_WORKING_DIR: ${{ github.event.inputs.module && format('./{0}', github.event.inputs.module) || './' }}
+      TF_VAR_FILE: ${{ github.event.inputs.environment && format('variables/{0}.tfvars', github.event.inputs.environment) || 'variables/dev.tfvars' }}
+      S3_KEY: ${{ github.event.inputs.module && format('modules/{0}/terraform.tfstate', github.event.inputs.module) || 'modules/vpc/terraform.tfstate' }}
+      # s3_bucket_details: ${{ vars.S3_BUCKET_DETAILS }}
+
+    permissions:
+      id-token: write # This is required for requesting the JWT
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1 # specify the AWS region
+
+      - name: Terraform Init
+        run: terraform init -backend-config="bucket=${{ secrets.S3_BACKEND }}"  -backend-config="key=${{ env.S3_KEY }}"
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform Format
+        run: terraform fmt -check
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform Validate
+        run: terraform validate
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -var-file=variables/dev.tfvars
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform plan
+        if: github.event.inputs.action == 'plan'
+        run: terraform plan -var-file=${{ env.TF_VAR_FILE }}
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform destroy
+        if: github.event.inputs.action == 'destroy'
+        run: terraform destroy -var-file=${{ env.TF_VAR_FILE }} --auto-approve
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform Apply
+        if: github.event.inputs.action == 'apply'
+        run: terraform apply -var-file=${{ env.TF_VAR_FILE }} --auto-approve
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform Apply with with refresh false
+        if: github.event.inputs.action == 'refresh'
+        run: terraform apply -var-file=${{ env.TF_VAR_FILE }} -refresh=false  --auto-approve
+        working-directory: ${{ env.TF_WORKING_DIR }}
+
+      - name: Terraform Output
+        if: github.event.inputs.action == 'output' || (success() && github.event.inputs.action == 'apply')
+        run: terraform output -json
+        working-directory: ${{ env.TF_WORKING_DIR }}
+      

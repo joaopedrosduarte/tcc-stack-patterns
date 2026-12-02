@@ -1,0 +1,227 @@
+\chapter{Metodologia}
+\label{chap:metodologia}
+
+Este trabalho é um experimento controlado em Engenharia de Software, na acepção de \citeonline{wohlin2012experimentation}: um único fator, o padrão de \textit{stack}, é manipulado deliberadamente, enquanto as demais condições são mantidas constantes, e o efeito desse fator é medido sobre variáveis definidas antes da coleta. Quanto à natureza, a pesquisa é aplicada; quanto à abordagem, quantitativa, complementada por registros qualitativos das falhas observadas durante a execução; quanto ao objetivo, explicativa, pois busca relacionar uma decisão estrutural a um efeito mensurável. O experimento é orientado a tecnologia e não envolve participantes humanos.
+
+O desenho parte de uma escolha central: em vez de medir a criação de uma infraestrutura do zero, mede-se o custo de \emph{alterá-la}. A criação de um \textit{cluster} \gls{EKS} é dominada pela latência da \gls{AWS}: o plano de controle leva de 10 a 15 minutos para ficar disponível, independentemente de como o código está organizado. Por isso, compará-la entre padrões tenderia a produzir uma diferença nula por escolha inadequada da variável dependente, e não pela ausência do fenômeno. O efeito do padrão de \textit{stack} se manifesta quando a infraestrutura muda, e é isso o que se mede.
+
+\section{Questões de pesquisa e hipóteses}
+\label{sec:questoes_pesquisa}
+
+O experimento responde a três questões de pesquisa:
+
+{\sloppy
+\begin{itemize}
+    \item \textbf{QP1}: o padrão de \textit{stack} afeta o tempo de planejamento (\texttt{terraform plan}) de uma operação de mudança?
+    \item \textbf{QP2}: o padrão afeta o tempo de aplicação (\texttt{terraform apply}) da mesma operação?
+    \item \textbf{QP3}: que diferenças estruturais, medidas estaticamente sobre o código, acompanham cada padrão?
+\end{itemize}
+\par}
+
+Para QP1 e QP2, testa-se, em cada cenário e fase, a hipótese nula $H_0$ de que os tempos das duas variantes provêm da mesma distribuição, contra a hipótese alternativa bilateral $H_1$ de que um padrão tende a produzir tempos maiores que o outro. Não se fixou o sentido do efeito antes da coleta. QP3 é respondida descritivamente, pois as métricas estáticas são determinísticas: o mesmo código produz sempre o mesmo valor.
+
+\section{Objeto experimental}
+\label{sec:objeto_experimental}
+
+O objeto do experimento é um \textit{cluster} \gls{EKS} na \gls{AWS} descrito em Terraform \cite{hashicorp2026terraform}. Em vez de construir um artefato próprio, o que exporia o trabalho à objeção de que ele teria sido desenhado para favorecer um dos padrões, adotou-se como base o repositório \texttt{aws-modules-eks} \cite{reddy2025awsmoduleseks}, de licença MIT, citado como referência de implementação por \citeonline{sankiti2025iac}. O repositório foi clonado no \textit{commit} \texttt{35950a7}, de 6 de junho de 2025.
+
+Duas ressalvas sobre essa procedência. Primeiro, o repositório não é declarado pelos autores como pacote de replicação; é uma referência bibliográfica comum. Segundo, ele não cobre o artigo inteiro: a seção de recuperação de desastres de \citeonline{sankiti2025iac}, de onde vem o tempo de recuperação relatado, não tem código correspondente. O trabalho reaproveita, portanto, o artefato, e não os números do artigo.
+
+O código organiza um único sistema, o \textit{cluster}, em quatro raízes (\textit{root modules}), cada uma com seu próprio arquivo de estado: \texttt{vpc} (rede), \texttt{iam} (papéis e permissões), \texttt{eks} (\textit{cluster} e nós) e \texttt{helm} (componentes instalados no \textit{cluster}). As raízes se ligam por blocos \texttt{terraform\_remote\_state}, pelos quais uma lê as saídas da outra. Os autores descrevem essa organização apenas como \enquote{modular}; a classificação como \textit{Micro Stack}, padrão em que a infraestrutura de um único serviço é dividida em vários \textit{stacks} \cite{morris2025infrastructure}, é deste trabalho.
+
+O conjunto declara 43 blocos de recurso, que geram 49 instâncias no provedor: alguns blocos são replicados por \texttt{count} ou \texttt{for\_each}, e um deles, a regra de acesso SSH, fica desativado pela configuração. Para que o artefato executasse fora da conta do autor original, seis correções foram necessárias (Quadro~\ref{quad:correcoes}). Nenhuma delas altera o conjunto de recursos, e todas se aplicam igualmente às duas variantes; logo, nenhuma afeta a comparação.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Correções aplicadas ao repositório de base.}
+\label{quad:correcoes}
+\small
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{6.2cm}|>{\raggedright\arraybackslash}p{6.2cm}|}
+\hline
+\textbf{\#} & \textbf{Problema no artefato publicado} & \textbf{Correção} \\
+\hline
+1 & A política de permissões do \textit{Load Balancer Controller} é referenciada, mas não versionada: o próprio \texttt{.gitignore} do repositório a exclui. & Uso da política canônica publicada pela AWS, com exceção explícita no \texttt{.gitignore}. \\
+\hline
+2 & A restrição \texttt{helm >= 2.9} resolve para a série 3.x do \textit{provider}, incompatível com a sintaxe usada. & \textit{Provider} fixado em \texttt{\textasciitilde> 2.17}. \\
+\hline
+3 & O \textit{bucket} de estado do autor original está fixo no código. & Parametrizado como variável. \\
+\hline
+4 & O arquivo de variáveis traz um certificado TLS da conta do autor. & Esvaziado; o código já trata a ausência de certificado. \\
+\hline
+5 & A região \texttt{us-east-1} está fixa em \textit{providers}, estados remotos e zonas de disponibilidade. & Trocada por \texttt{us-east-2}, única região liberada na conta do experimento (Seção~\ref{sec:ambiente}). \\
+\hline
+6 & A instância \gls{NAT} usa um identificador de \gls{AMI} fixo, que só existe em uma região. & Busca da \gls{AMI} de \gls{NAT} da Amazon por nome exato. \\
+\hline
+\end{tabular}
+\fonteautor
+\end{quadro}
+
+\section{Variáveis}
+\label{sec:variaveis}
+
+Com os conceitos apresentados na Seção~\ref{sec:fundamentos_experimento}, as variáveis do experimento se dividem em três grupos: a variável independente, que é manipulada; as variáveis controladas, mantidas constantes entre as variantes; e as variáveis dependentes, que são medidas.
+
+\subsection{Variável independente}
+\label{subsec:variavel_independente}
+
+A variável independente é o padrão de \textit{stack}, com dois tratamentos, ambos do catálogo de \citeonline{morris2025infrastructure}:
+
+\begin{itemize}
+    \item \textbf{Variante A (\textit{Monolithic Stack})}: toda a infraestrutura em uma única raiz e um único estado. Morris o trata como antipadrão; aqui, ele serve de referência.
+    \item \textbf{Variante B (\textit{Micro Stack})}: o repositório de base sem alteração estrutural, com quatro raízes e quatro estados.
+\end{itemize}
+
+Os padrões \textit{Single Service Stack} e \textit{Application Group Stack}, do mesmo catálogo, ficaram fora do experimento: ambos pressupõem várias aplicações, e o artefato é um único sistema. Implementá-los exigiria construir aplicações artificiais, o que afastaria o trabalho do artefato publicado.
+
+A variante A não foi reescrita: ela é derivada de B por \emph{fusão} das quatro raízes, executada por um \textit{script} determinístico (\texttt{build\_variants.py}). Na fusão, cada leitura de estado remoto é substituída pela referência direta ao recurso correspondente. Isso ocorre nos 22 pontos do código que usam alguma das dez saídas distintas que um \textit{stack} lê de outro, e essas dez saídas são uma das duas medidas de acoplamento do Quadro~\ref{quad:variaveis}. A \textit{pipeline} de integração contínua regenera a variante A a cada alteração e falha se o resultado divergir do código versionado, o que garante que a variante medida é exatamente a derivada.
+
+Um único ajuste foi necessário além da fusão mecânica. O repositório declara, na raiz \texttt{helm}, uma leitura (\texttt{data}) do provedor \gls{OIDC} que nenhum bloco utiliza. Na variante B, ela funciona porque a raiz \texttt{helm} só é executada depois que a raiz \texttt{eks} criou o provedor; numa raiz única, o Terraform a executou em paralelo com a criação do provedor e falhou. A fusão passou a removê-la, como já removia as leituras de estado remoto. O episódio é retomado como resultado no Capítulo~\ref{chap:resultados}.
+
+\subsection{Variáveis controladas}
+\label{subsec:variaveis_controladas}
+
+Mantiveram-se constantes entre as variantes: o conjunto de recursos e suas configurações; a versão do Terraform (1.16.6) e do \textit{provider} da AWS (5.94.1); a conta, a região e o \textit{bucket} de estado; a máquina de execução e a conexão de rede (Seção~\ref{sec:ambiente}); e a ordem de execução dos cenários.
+
+\subsection{Variáveis dependentes}
+\label{subsec:variaveis_dependentes}
+
+As variáveis dependentes estão no Quadro~\ref{quad:variaveis}. As dinâmicas respondem a QP1 e QP2 e são medidas a cada repetição; as estáticas respondem a QP3 e são medidas uma vez por variante.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Variáveis dependentes.}
+\label{quad:variaveis}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{6.2cm}|>{\raggedright\arraybackslash}p{4.2cm}|}
+\hline
+\textbf{Variável} & \textbf{Definição operacional} & \textbf{Instrumento} \\
+\hline
+\multicolumn{3}{|l|}{\textit{Dinâmicas (por repetição)}} \\
+\hline
+Plan da raiz afetada & Tempo, em segundos, do \texttt{terraform plan} da raiz que contém a mudança. Em A, a única raiz. & \texttt{run\_scenario.sh} \\
+\hline
+Plan total & Soma dos tempos de \texttt{plan} da raiz afetada e de todas as raízes posteriores a ela na ordem de dependência. Em A, igual à anterior. & \texttt{run\_scenario.sh} \\
+\hline
+Apply & Soma dos tempos de \texttt{terraform apply} da fase, aplicado só onde o plano tem mudanças. & \texttt{run\_scenario.sh} \\
+\hline
+Recursos afetados & Número de recursos com ação diferente de \enquote{nenhuma} ou \enquote{leitura} no plano, contados a partir do \gls{JSON} do plano (\texttt{terraform show -json}). & \texttt{run\_scenario.sh} \\
+\hline
+\multicolumn{3}{|l|}{\textit{Estáticas (por variante)}} \\
+\hline
+Recursos por estado & Número de blocos de recurso sob cada estado; o máximo é o maior conjunto que um único \texttt{apply} pode afetar. & \texttt{measure\_structure.py} \\
+\hline
+Acoplamento: leituras de estado remoto & Número de blocos \texttt{terraform\_remote\_state}, isto é, de leituras do estado de outro \textit{stack}. & \texttt{measure\_structure.py} \\
+\hline
+Acoplamento: saídas consumidas & Número de saídas distintas de um \textit{stack} lidas por outro. Na fusão, cada uma vira uma referência direta. & \texttt{build\_variants.py} \\
+\hline
+Linhas efetivas & Linhas de \gls{HCL}, excluídos comentários e linhas em branco. & \texttt{measure\_structure.py} \\
+\hline
+Métricas por bloco & Métricas estruturais extraídas da \gls{AST} do código. & TerraMetrics \\
+\hline
+\end{tabular}
+\fonteautor
+\end{quadro}
+
+As métricas por bloco vêm do TerraMetrics \cite{begoug2024terrametrics}, fixado no \textit{commit} \texttt{dadfea4}, que extrai métricas de qualidade da \gls{AST} de código Terraform. As métricas de acoplamento de \citeonline{ntentos2022assessing} foram avaliadas e descartadas: as de escala de 0 a 1 medem a estratégia de implantação dos serviços, idêntica nas duas variantes por construção, e o modelo arquitetural dos autores não representa dependências entre \textit{stacks}, que são justamente o que distingue as variantes. Daí as duas medidas de acoplamento do Quadro~\ref{quad:variaveis}: o número de blocos de leitura de estado remoto e o número de saídas distintas consumidas por meio deles.
+
+\section{Cenários de mudança}
+\label{sec:cenarios}
+
+Cada cenário é uma operação de manutenção realista sobre o \textit{cluster} já provisionado, executada em duas fases: a \emph{mudança} e a \emph{reversão}, que devolve a infraestrutura ao estado inicial (Quadro~\ref{quad:cenarios}).
+
+\begin{quadro}[H]
+\centering
+\caption{Cenários de mudança.}
+\label{quad:cenarios}
+\small
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{5.6cm}|>{\raggedright\arraybackslash}p{2.6cm}|}
+\hline
+\textbf{\#} & \textbf{Cenário} & \textbf{Mudança} & \textbf{Raiz afetada em B} \\
+\hline
+1 & Adicionar um \textit{node group} & Novo grupo de 1 nó \textit{on-demand} t3.medium. & \texttt{eks} \\
+\hline
+2 & Alterar o tipo de instância & t3.medium $\rightarrow$ t3.large, o que substitui os nós existentes. & \texttt{eks} \\
+\hline
+3 & Acrescentar uma regra de \textit{security group} & Entrada na porta 443 a partir de 192.0.2.0/24, faixa reservada a documentação (RFC 5737). & \texttt{eks} \\
+\hline
+4 & Atualizar um \textit{chart} de terceiro & \textit{Chart} do AWS \textit{Load Balancer Controller} 1.13.2 $\rightarrow$ 1.14.1. & \texttt{helm} \\
+\hline
+\end{tabular}
+\fonteautor
+\end{quadro}
+
+Os cenários foram escolhidos por representarem operações comuns na manutenção de um \textit{cluster} em uso: ajustar a capacidade, trocar o tipo das máquinas, liberar um acesso de rede e atualizar um componente de terceiros. Essas operações incidem sobre as raízes \texttt{eks} e \texttt{helm}, que concentram os nós, as regras de acesso e os componentes instalados; as raízes \texttt{vpc} e \texttt{iam}, que contêm a rede e os papéis de acesso, não são tocadas por nenhum cenário. Além disso, cada mudança fica contida numa única raiz da variante B e não altera nenhuma saída consumida por outro \textit{stack}.
+
+Essa característica não foi um critério do desenho, e sim uma consequência da escolha das operações, identificada após a coleta, e ela delimita o alcance dos resultados. Os cenários medidos são aqueles em que a divisão em \textit{stacks} menores deveria trazer vantagem, pois a mudança pode ser planejada e aplicada sem tocar o restante da infraestrutura. Ficaram de fora as mudanças nas raízes mais a montante, em que o \texttt{plan} total percorreria três ou quatro raízes, e as que atravessam fronteiras, em que a mudança precisaria se propagar entre \textit{stacks} aplicados em sequência; são justamente os casos em que a diferença entre os padrões tende a ser maior. Acrescentá-los depois da coleta exigiria uma nova sessão com as duas variantes, o que não coube no prazo e no orçamento do trabalho. No caso das mudanças que atravessam fronteiras, o custo seria ainda maior: as dez saídas consumidas entre \textit{stacks} são identificadores, como o da rede e das sub-redes, os dos papéis de acesso e os do próprio \textit{cluster}, e alterar uma delas implica, em geral, substituir o recurso de origem e os que dependem dele. Só a substituição dos nós, no cenário 2, levou de 12 a 18 minutos por fase; com 12 repetições, duas fases e duas variantes, um único cenário desse tipo exigiria cerca de 12 horas de \texttt{apply}, num \textit{cluster} cujo plano de controle, em suporte estendido, custa US\$~0,60 por hora. As consequências dessa limitação são discutidas na Seção~\ref{sec:validade_construto}, e os cenários que atravessam fronteiras, no Capítulo~\ref{chap:trabalhos_futuros}.
+
+O cenário 4 substitui o originalmente previsto, \enquote{atualizar a versão de um módulo de terceiro}, porque o repositório de base não usa nenhum bloco \texttt{module}. Escolheu-se a menor atualização disponível que incluísse mudança de versão secundária (\textit{minor}); a política de permissões do controlador é idêntica nas duas versões, de modo que só a versão do \textit{chart} muda. A atualização de definições de recursos personalizados (\textit{Custom Resource Definitions}, CRDs) que o fornecedor recomenda para a versão 2.14 do controlador não foi aplicada em nenhuma variante, por ser externa ao Terraform e desnecessária às funcionalidades em uso.
+
+Cada cenário é um arquivo Terraform copiado para a raiz afetada na mudança e removido na reversão; o código das variantes nunca é editado. Os cenários 2 e 4 usam arquivos de \textit{override} do Terraform \cite{hashicorp2026terraform}, que sobrescrevem um único atributo de um recurso existente. O cenário 1 referencia papel e sub-redes por meio do \textit{node group} já existente, o que torna o mesmo arquivo válido nas duas variantes. A validade dos oito pares cenário--variante é verificada pela \textit{pipeline} de integração contínua.
+
+\section{Ambiente de execução}
+\label{sec:ambiente}
+
+A conta \gls{AWS} do experimento foi criada pelo cadastro simplificado que a AWS oferece a novos usuários. Esse cadastro restringe a conta a uma região, \texttt{us-east-2}, e bloqueia por \gls{SCP} a criação de provedores \gls{OIDC}, dos quais o artefato depende. Os recursos avançados da conta foram ativados para remover o bloqueio; a restrição de região foi mantida, e o código foi ajustado a ela (correção 5 do Quadro~\ref{quad:correcoes}). Os estados ficam num \textit{bucket} S3 dedicado, com versionamento e criptografia, e um orçamento com alertas de custo acompanhou toda a coleta.
+
+Todas as medições foram executadas a partir da mesma estação de trabalho (macOS), na mesma conexão e através da mesma \gls{VPN}, com endereço de saída fixo. Esse controle importa porque o tempo de \texttt{plan} inclui a latência de dezenas de chamadas à \gls{API} da AWS. O endereço de saída, porém, só passou a ser conferido no segundo dia de coleta. Por isso, a origem das chamadas foi verificada depois, no registro de chamadas da conta (AWS CloudTrail): das 20.457 chamadas feitas pelo Terraform ao longo da coleta, todas partiram do endereço da \gls{VPN}, exceto 660, posteriores a uma troca acidental de rede durante a repetição 7 do cenário 2 da variante A. Essa repetição e a seguinte foram descartadas e recoletadas no dia seguinte.
+
+A latência de conexão até a região, ao contrário, só foi medida em três ocasiões, todas no segundo dia e nenhuma durante a primeira sessão da variante A (Tabela~\ref{tab:rede}).
+
+\begin{table}[htbp]
+\centering
+\caption{Medições de latência de conexão até a região \texttt{us-east-2}.}
+\label{tab:rede}
+\small
+\begin{tabular}{l>{\raggedright\arraybackslash}p{3.9cm}lrrrr}
+\hline
+\textbf{Data e hora (UTC)} & \textbf{Situação} & \textbf{Alvo} & \textbf{Amostras} & \textbf{Mín.} & \textbf{Mediana} & \textbf{Máx.} \\
+\hline
+04/11 00:20 & Após a troca acidental de rede; endereço de saída não registrado & EC2 & 3 & 124 & 255 & 364 \\
+04/11 13:15 & \gls{VPN} ativa, antes de retomar a variante A & EKS & 10 & 118 & 121 & 195 \\
+04/11 15:52 & \gls{VPN} religada, antes das repetições 7 a 12 do cenário 2 da variante A & EKS & 5 & 118 & 122 & 393 \\
+\hline
+\end{tabular}
+\par\smallskip{\footnotesize Latências em milissegundos, medidas como o tempo de estabelecimento da conexão com o \textit{endpoint} do serviço.}
+\fonteautor
+\end{table}
+
+A primeira medição não descreve a rede das medições válidas: foi feita logo após a troca de rede, como verificação pontual, com outro alvo, apenas três amostras e sem registro do endereço de saída. Nas duas medições na rede do experimento, a mediana ficou entre 121 e 122~ms, com mínimo de 118~ms e picos de até 393~ms. As medições e o agregado das chamadas registradas no CloudTrail estão versionados com os dados do experimento. O sistema foi impedido de entrar em repouso durante as coletas.
+
+\section{Protocolo de execução}
+\label{sec:protocolo}
+
+O protocolo segue o de \citeonline{regvart2026controlled}: ambiente isolado, mesma conta e região para todas as execuções, partida de um estado conhecido, registro de tempo por \textit{script} e repetição suficiente para descrever a distribuição, não apenas a média. Para cada variante, o \textit{script} de coleta (\texttt{run\_collection.sh}) executa:
+
+\begin{enumerate}
+    \item \textbf{Provisionamento}: \texttt{apply} de todas as raízes, na ordem de dependência.
+    \item \textbf{Verificação do estado inicial}: \texttt{plan} de todas as raízes; a coleta só começa se nenhuma tiver mudança pendente.
+    \item \textbf{Cenários}: $N$ repetições de mudança e reversão de cada cenário, na ordem 3, 1, 4 e 2, a mesma nas duas variantes. Em cada fase, a raiz afetada e as posteriores a ela recebem \texttt{plan -out}; o plano é contado a partir do seu \gls{JSON} e, se houver mudança, \emph{o mesmo plano} é aplicado. O tempo é registrado em milissegundos.
+    \item \textbf{Destruição}: \texttt{destroy} de todas as raízes, executado sempre ao final, mesmo se uma etapa anterior falhar.
+\end{enumerate}
+
+Planejar as raízes posteriores à afetada permite registrar se uma mudança \enquote{vaza} para os \textit{stacks} seguintes e quanto custa verificar isso. É o que separa as duas medidas de \texttt{plan} do Quadro~\ref{quad:variaveis}.
+
+A ordem dos cenários foi definida no piloto e mantida na coleta. O cenário 3, de ciclo mais curto (menos de um minuto por repetição), vem primeiro e serve de verificação inicial dos \textit{scripts}. O cenário 2 vem por último por ser o mais longo, com cerca de 30~minutos por repetição, e o mais sujeito a falhas, já que substitui os nós. Assim, uma falha nele não compromete a coleta dos demais. Os cenários 1 e 4 ficaram entre os dois, sem critério adicional. A ordem é a mesma nas duas variantes, de modo que cada repetição ocupa a mesma posição na sequência de ambas.
+
+\subsection{Número de repetições}
+\label{subsec:repeticoes}
+
+O número de repetições $N$ foi fixado antes da coleta principal, para evitar o viés de interromper a coleta quando o resultado se torna favorável. A estimativa inicial partiu do desvio-padrão de 8,42~s relatado por \citeonline{regvart2026controlled} para a mesma classe de medição: para detectar uma diferença de 5\% com poder de 80\% e $\alpha = 0{,}05$, seriam necessárias de 8 a 11 repetições por grupo, conforme a correção para comparações múltiplas. O poder de um teste é a probabilidade de ele rejeitar $H_0$ quando existe, de fato, uma diferença do tamanho considerado \cite{wohlin2012experimentation}: com poder de 80\%, uma diferença real de 5\% deixaria de ser detectada em 20\% dos casos. O poder cresce com o número de repetições e diminui com a dispersão das medições, e é por isso que a estimativa parte de um desvio-padrão. Adotou-se $N = 12$, com margem.
+
+Um piloto de 5 repetições de cada cenário, só na variante A, conferiu essa estimativa, mediu o tempo de cada ciclo e depurou os \textit{scripts}; seus dados foram descartados. Nos cenários 1, 3 e 4, o coeficiente de variação ficou entre 0,3\% e 8,2\%, e $N = 12$ permite detectar diferenças da ordem de 10\% no tempo de \texttt{plan}. O cenário 2, por depender da substituição de nós \textit{spot}, mostrou variação muito maior, com fases de 15 a 49 minutos, mas foi mantido com o mesmo $N$, e sua análise privilegia a mediana. Foram, portanto, $2 \times 4 \times 12 = 96$ ciclos de mudança e reversão.
+
+\subsection{Registro da coleta}
+\label{subsec:registro_coleta}
+
+A variante A foi coletada entre 3 e 4 de novembro de 2026, e a variante B entre 4 e 5 de novembro de 2026. Duas repetições do cenário 2 da variante A foram descartadas e recoletadas, na mesma conexão: uma afetada por uma troca de rede durante a execução e outra interrompida deliberadamente numa pausa. Nenhuma repetição da variante B foi perdida. As falhas de destruição observadas, que exigiram limpeza manual de recursos criados fora do Terraform, ocorreram depois de concluídas as medições e não afetam os dados; elas são descritas no Capítulo~\ref{chap:resultados}.
+
+\section{Análise dos dados}
+\label{sec:analise_dados}
+
+Para cada cenário, fase, medida e variante, reportam-se média, mediana, desvio-padrão, amplitude e assimetria, como em \citeonline{regvart2026controlled}. A comparação entre as variantes usa o teste de Mann--Whitney bilateral \cite{mann1947test}, que não pressupõe normalidade. Essa hipótese seria difícil de sustentar aqui: com 12 observações por grupo, não há amostra suficiente para verificá-la, e tempos de execução tendem a ser assimétricos, pois raramente ficam muito abaixo de um mínimo, mas podem se estender bastante acima dele por atrasos ocasionais, como ocorreu na reversão do cenário 1. Quando não há empates entre as observações, o valor-$p$ é calculado de forma exata (16 dos 22 testes); nos demais, usa-se a aproximação normal com correção para empates.
+
+São 22 testes: quatro cenários, duas fases e três medidas dinâmicas, menos os dois do \texttt{plan} total do cenário 4. Como a raiz \texttt{helm} é a última na ordem de dependência, nesse cenário o \texttt{plan} total coincide com o da raiz afetada nas duas variantes, e testá-lo de novo apenas repetiria o teste e penalizaria o ajuste de Holm. Para controlar a taxa de erro do conjunto, os valores-$p$ são ajustados pelo procedimento de \citeonline{holm1979simple}, ao nível $\alpha = 0{,}05$. O tamanho de efeito é a correlação rank-bisserial \cite{kerby2014simple}, $r = 2U/(n_1 n_2) - 1$, que varia de $-1$ a $1$: $r = 1$ significa que todas as medições de A foram maiores que todas as de B. Ao lado dela, reporta-se a diferença entre as medianas, em segundos, para distinguir significância estatística de relevância prática: com dispersão baixa, o teste detecta diferenças de frações de segundo que não têm consequência para quem opera a infraestrutura.
+
+O teste supõe ainda que as observações sejam independentes, o que não é garantido aqui, porque as 12 repetições de cada cenário foram executadas em sequência sobre o mesmo \textit{cluster}. Por isso, cada uma das 38 séries distintas de repetições foi examinada na ordem de execução, por um segundo \textit{script} (\texttt{independencia.py}), quanto aos três desvios descritos na Seção~\ref{sec:fundamentos_experimento}: tendência, pela correlação de Spearman entre o número da repetição e o tempo; aquecimento, pelo posto da primeira repetição; e dependência entre repetições seguidas, pela autocorrelação de defasagem 1. Nos diagnósticos de tendência e de autocorrelação, os valores-$p$ foram obtidos por permutação. Como a ordem dos cenários é a mesma nas duas variantes, elas também foram comparadas repetição a repetição, comparação que uma tendência comum às duas não afeta. Os resultados e seu efeito sobre as conclusões são discutidos na Seção~\ref{sec:validade_conclusao}.
+
+A análise é feita por um \textit{script} próprio (\texttt{analisar.py}), escrito só com a biblioteca padrão do Python e acompanhado de uma verificação automática da distribuição exata do teste e do ajuste de Holm. Todos os \textit{scripts}, as medições brutas e as tabelas de análise estão versionados no repositório do trabalho, o que permite reproduzir integralmente os resultados do Capítulo~\ref{chap:resultados}.

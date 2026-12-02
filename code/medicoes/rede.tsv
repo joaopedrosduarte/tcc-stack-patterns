@@ -1,0 +1,4 @@
+timestamp_utc	alvo	amostras	min_ms	mediana_ms	max_ms	ip_saida	momento
+2026-11-04T00:20	ec2.us-east-2.amazonaws.com	3	124	255	364		logo após a troca acidental de rede, na repetição 7 do cenário 2 da variante A (descartada)
+2026-11-04T13:15	eks.us-east-2.amazonaws.com	10	118	121	195	vpn	VPN ativa, antes de retomar a variante A
+2026-11-04T15:52	eks.us-east-2.amazonaws.com	5	118	122	393	vpn	VPN religada, antes das repetições 7 a 12 do cenário 2 da variante A

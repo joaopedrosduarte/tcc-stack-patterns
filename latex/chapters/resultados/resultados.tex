@@ -1,0 +1,204 @@
+\chapter{Resultados}
+\label{chap:resultados}
+
+Este capítulo apresenta os resultados na ordem das questões de pesquisa: primeiro a estrutura do código de cada variante (QP3), em seguida o tempo de planejamento (QP1) e o tempo de aplicação (QP2) das operações de mudança, e por fim o alcance dessas mudanças e as falhas operacionais observadas durante a coleta. Todos os tempos estão em segundos; as estatísticas descritivas completas de cada medida estão no Apêndice~\ref{apen:descritivas}. Nas comparações, a diferença é sempre a da variante A menos a da variante B: valores positivos indicam que o \textit{Monolithic Stack} foi mais lento. A interpretação dos resultados fica para o Capítulo~\ref{chap:discussao}.
+
+\section{Estrutura do código}
+\label{sec:resultados_estrutura}
+
+As duas variantes declaram o mesmo conjunto de 43 blocos de recurso, o que confirma que a variável independente está isolada: muda a distribuição desses recursos entre estados, não os recursos em si (Tabela~\ref{tab:estrutura}).
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas estruturais das variantes.}
+\label{tab:estrutura}
+\begin{tabular}{lrr}
+\hline
+\textbf{Métrica} & \textbf{A: \textit{Monolithic}} & \textbf{B: \textit{Micro}} \\
+\hline
+Raízes (estados) & 1 & 4 \\
+Blocos de recurso & 43 & 43 \\
+Blocos de recurso por estado & 43 & 11, 11, 14, 7 \\
+Maior conjunto sob um estado & 43 & 14 \\
+Leituras de estado remoto & 0 & 5 \\
+Saídas consumidas entre \textit{stacks} & 0 & 10 \\
+Blocos de leitura (\texttt{data}) & 8 & 14 \\
+Variáveis declaradas & 35 & 39 \\
+Saídas declaradas & 37 & 37 \\
+Linhas de código & 1.314 & 2.033 \\
+Linhas efetivas & 940 & 1.045 \\
+\hline
+\end{tabular}
+\fonteautor
+\end{table}
+
+A divisão em quatro estados reduz o maior conjunto de recursos que um único \texttt{apply} pode afetar de 43 para 14 blocos, uma redução de 67\%. Em contrapartida, a variante B introduz cinco leituras de estado remoto, por meio das quais consome dez saídas de outros \textit{stacks}, e precisa de mais declarações para atravessar essas fronteiras: quatro variáveis e seis blocos de leitura a mais. O resultado é 11\% mais linhas efetivas de código. A diferença no total de linhas é maior (55\%) porque o repositório de base carrega trechos extensos de código comentado em algumas raízes, ausentes da variante derivada.
+
+\subsection{Métricas por bloco}
+\label{subsec:resultados_terrametrics}
+
+O TerraMetrics analisou 127 blocos de topo na variante A e 143 na variante B, sem falhas de leitura. A Tabela~\ref{tab:terrametrics} reúne as principais métricas de tamanho, complexidade e dependência. Outras métricas também diferem, em menor grau, por efeito da duplicação de declarações entre as raízes ou das substituições feitas na fusão. As \textit{strings} vazias são 9 em A e 10 em B. As funções obsoletas são 6 em A e 8 em B, porque a variável \texttt{tags} é declarada em três raízes de B. As expressões \textit{splat} são 6 em A e 3 em B, já que a fusão substituiu três leituras de estado remoto por referências como \texttt{aws\_subnet.private[*].id}. Têm o mesmo valor nas duas variantes apenas as métricas que descrevem a lógica dos recursos, como condicionais, laços e metargumentos, pois dependem só do conjunto de recursos, que é idêntico.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas do TerraMetrics: total por variante e maior raiz de B.}
+\label{tab:terrametrics}
+\small
+\begin{tabular}{lrrr}
+\hline
+\textbf{Métrica} & \textbf{A} & \textbf{B} & \textbf{Maior raiz de B} \\
+\hline
+Blocos analisados & 127 & 143 & 60 (\texttt{eks}) \\
+Linhas efetivas & 940 & 1.045 & 450 (\texttt{eks}) \\
+\textit{Tokens} & 3.500 & 3.859 & 1.710 (\texttt{eks}) \\
+Atributos & 437 & 466 & 234 (\texttt{eks}) \\
+Complexidade ciclomática (total) & 450 & 479 & 243 (\texttt{eks}) \\
+Referências a recursos & 111 & 87 & 35 (\texttt{eks}) \\
+Referências a leituras (\texttt{data}) & 4 & 29 & 21 (\texttt{helm}) \\
+Referências a variáveis & 61 & 66 & 52 (\texttt{eks}) \\
+Blocos \texttt{provider} & 3 & 6 & 3 (\texttt{helm}) \\
+Blocos \texttt{terraform} & 1 & 4 & 1 \\
+\hline
+Linhas efetivas por bloco (média) & 7,40 & 7,31 & --- \\
+Complexidade ciclomática por bloco (média) & 3,54 & 3,35 & --- \\
+\hline
+\end{tabular}
+
+\vspace{2pt}
+\begin{minipage}{0.92\textwidth}\footnotesize Complexidade ciclomática segundo o TerraMetrics: cada atributo vale 1, mais 1 por condicional ou laço; a de um bloco é a soma sobre os seus atributos, e o total, a soma sobre os blocos. Por isso, ela acompanha de perto o número de atributos. As médias por bloco dividem o total pelo número de blocos analisados.\end{minipage}
+\fonteautor
+\end{table}
+
+Os totais confirmam o custo de declaração já visto na Tabela~\ref{tab:estrutura}: a variante B tem de 6\% a 11\% mais linhas, \textit{tokens}, atributos e complexidade, concentrados nos blocos que cada raiz precisa repetir: \textit{providers}, configuração do Terraform e leituras de estado remoto. As médias por bloco, porém, são próximas, e ligeiramente menores em B, porque esses blocos repetidos são pequenos: o padrão de \textit{stack} não muda como cada bloco é escrito, e sim como os blocos se distribuem.
+
+A diferença mais nítida está no tipo de dependência. As referências diretas a recursos caem de 111 para 87, e as referências a leituras sobem de 4 para 29. Das 25 acrescentadas, 22 são usos das dez saídas consumidas entre \textit{stacks}, pois uma mesma saída é lida em vários pontos do código: o nome do \textit{cluster}, por exemplo, em seis. As dez saídas vêm de quatro das cinco leituras de estado remoto; a quinta, feita pela raiz \texttt{helm} sobre o estado da \texttt{iam}, está declarada no repositório, mas não é usada. As outras três referências leem o \textit{cluster} pelo \textit{data source} \texttt{aws\_eks\_cluster}, na raiz \texttt{helm}. Duas delas e as 22 de estado remoto substituem exatamente as 24 referências diretas que A tem nos mesmos blocos. A terceira está na leitura do provedor \gls{OIDC}, que só existe em B (Seção~\ref{subsec:variavel_independente}), e explica a diferença de uma unidade entre a queda e o aumento. Somadas às referências a variáveis, que sobem de 61 para 66 porque cada leitura de estado remoto usa a variável do \textit{bucket} de estado, o total de dependências declaradas fica praticamente constante: 176 em A e 182 em B. A divisão em \textit{stacks}, portanto, não elimina dependências: converte referências diretas, resolvidas pelo Terraform dentro de um mesmo plano, em leituras de estado produzido por outra execução.
+
+Na variante B, a maior raiz é a \texttt{eks}, com 450 linhas efetivas e 243 de complexidade, o que corresponde a 48\% e 54\% dos totais de A. É a unidade que um operador precisa compreender e planejar nas mudanças dos cenários 1, 2 e 3.
+
+\section{Tempo de planejamento}
+\label{sec:resultados_plan}
+
+A Tabela~\ref{tab:plan_descritiva} apresenta a mediana e a amplitude do tempo de \texttt{plan} em cada cenário e fase. Para a variante B, há duas medidas: o \texttt{plan} apenas da raiz que a mudança toca e o \texttt{plan} total, que inclui as raízes posteriores a ela. No cenário 4, a raiz afetada (\texttt{helm}) é a última, e as duas medidas coincidem.
+
+\begin{table}[htbp]
+\centering
+\caption{Tempo de \texttt{plan}, em segundos: mediana (mínimo--máximo), 12 repetições.}
+\label{tab:plan_descritiva}
+\small
+\begin{tabular}{llccc}
+\hline
+\textbf{Cenário} & \textbf{Fase} & \textbf{A} & \textbf{B: raiz afetada} & \textbf{B: total} \\
+\hline
+3: regra de SG & mudança & 12,2 (11,8--12,8) & 6,3 (5,9--7,5) & 15,6 (15,2--17,3) \\
+ & reversão & 12,0 (11,6--12,8) & 5,9 (5,7--6,3) & 15,7 (15,3--16,4) \\
+1: \textit{node group} & mudança & 12,9 (12,0--15,6) & 6,4 (6,0--6,5) & 17,4 (16,7--18,3) \\
+ & reversão & 13,0 (12,2--26,3) & 6,1 (6,0--6,4) & 17,0 (15,9--35,7) \\
+4: \textit{chart} Helm & mudança & 12,8 (11,8--16,7) & 10,9 (9,5--11,7) & 10,9 (9,5--11,7) \\
+ & reversão & 13,9 (12,8--17,8) & 10,9 (10,2--11,5) & 10,9 (10,2--11,5) \\
+2: tipo de instância & mudança & 14,9 (13,5--19,4) & 6,5 (6,1--9,4) & 19,7 (18,5--22,6) \\
+ & reversão & 15,1 (13,5--19,0) & 6,4 (6,1--6,7) & 20,4 (18,8--21,4) \\
+\hline
+\end{tabular}
+\fonteautor
+\end{table}
+
+Na variante A, o tempo de \texttt{plan} ficou entre 12 e 15~s em todos os cenários, qualquer que fosse o tamanho da mudança: acrescentar uma regra de \textit{security group} custou praticamente o mesmo planejamento que substituir os nós do \textit{cluster}. Isso é coerente com o funcionamento do Terraform, que, antes de calcular o plano, consulta o estado real de todos os recursos sob o estado, que aqui são os 49 do \textit{cluster}.
+
+Na variante B, o \texttt{plan} da raiz afetada levou cerca de 6~s nos cenários que tocam a raiz \texttt{eks} (14 blocos de recurso), uma redução de 48\% a 58\% em relação a A, e cerca de 11~s no cenário que toca a raiz \texttt{helm}, uma redução de 15\% a 22\%. Quando se somam os \texttt{plans} das raízes posteriores, porém, a relação se inverte nos cenários 1, 2 e 3: o \texttt{plan} total de B ficou entre 15,6 e 20,4~s, de 29\% a 35\% \emph{acima} de A.
+
+A Tabela~\ref{tab:plan_testes} apresenta os testes de Mann--Whitney correspondentes. A diferença no \texttt{plan} da raiz afetada foi significativa nos oito casos, com $r = 1{,}00$ em todos: nenhuma das 144 comparações entre pares de medições de A e de B, em nenhum cenário e fase, teve B mais lento. A diferença no \texttt{plan} total foi significativa nos seis casos em que ele difere do da raiz afetada, nos cenários 1, 2 e 3, todos com B mais lento. No cenário 4, as duas medidas coincidem.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparação do tempo de \texttt{plan} entre as variantes.}
+\label{tab:plan_testes}
+\small
+\begin{tabular}{llrrrrrr}
+\hline
+ & & \multicolumn{3}{c}{\textbf{Raiz afetada}} & \multicolumn{3}{c}{\textbf{Total}} \\
+\textbf{Cenário} & \textbf{Fase} & \textbf{A − B (s)} & \textbf{\textit{r}} & \textbf{\textit{p}} & \textbf{A − B (s)} & \textbf{\textit{r}} & \textbf{\textit{p}} \\
+\hline
+3 & mudança & +5,9 & 1,00 & < 0,001 & −3,5 & −1,00 & < 0,001 \\
+ & reversão & +6,1 & 1,00 & < 0,001 & −3,6 & −1,00 & < 0,001 \\
+1 & mudança & +6,5 & 1,00 & < 0,001 & −4,4 & −1,00 & < 0,001 \\
+ & reversão & +6,9 & 1,00 & < 0,001 & −4,0 & −0,69 & 0,015 \\
+4 & mudança & +1,9 & 1,00 & < 0,001 & — & — & — \\
+ & reversão & +3,0 & 1,00 & < 0,001 & — & — & — \\
+2 & mudança & +8,4 & 1,00 & < 0,001 & −4,8 & −0,94 & < 0,001 \\
+ & reversão & +8,7 & 1,00 & < 0,001 & −5,2 & −0,97 & < 0,001 \\
+\hline
+\end{tabular}
+
+\vspace{2pt}
+\begin{minipage}{0.92\textwidth}\footnotesize A − B: diferença entre as medianas. \textit{r}: correlação rank-bisserial. \textit{p}: Mann--Whitney bilateral, ajustado por Holm sobre os 22 testes distintos. No cenário 4, o \texttt{plan} total coincide com o da raiz afetada, pois a raiz \texttt{helm} é a última na ordem de dependência.\end{minipage}
+\fonteautor
+\end{table}
+
+A dispersão foi baixa: o desvio-padrão do \texttt{plan} da raiz afetada em B não passou de 0,9~s em nenhum cenário. As maiores exceções isoladas ocorreram na reversão do cenário 1: um \texttt{plan} de 26,3~s em A e um de 35,7~s em B. Elas não alteram as medianas e são a razão para preferi-las às médias neste relato.
+
+\section{Tempo de aplicação}
+\label{sec:resultados_apply}
+
+O tempo de \texttt{apply} variou com a natureza da mudança, de cerca de 5~s para uma regra de \textit{security group} a cerca de 15 minutos para a substituição dos nós, mas quase nada com o padrão de \textit{stack} (Tabela~\ref{tab:apply}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tempo de \texttt{apply}, em segundos (medianas), e comparação entre as variantes.}
+\label{tab:apply}
+\small
+\begin{tabular}{llrrrrr}
+\hline
+\textbf{Cenário} & \textbf{Fase} & \textbf{A} & \textbf{B} & \textbf{A − B} & \textbf{\textit{r}} & \textbf{\textit{p}} \\
+\hline
+3: regra de SG & mudança & 5,3 & 4,8 & +0,6 & 0,99 & < 0,001 \\
+ & reversão & 4,9 & 4,5 & +0,4 & 0,80 & 0,006 \\
+1: \textit{node group} & mudança & 144,5 & 143,7 & +0,8 & 1,00 & < 0,001 \\
+ & reversão & 132,3 & 131,9 & +0,5 & 0,51 & 0,100 \\
+4: \textit{chart} Helm & mudança & 53,6 & 52,0 & +1,6 & 0,76 & 0,006 \\
+ & reversão & 53,2 & 51,8 & +1,5 & 0,60 & 0,056 \\
+2: tipo de instância & mudança & 877,4 & 885,8 & −8,4 & −0,19 & 0,886 \\
+ & reversão & 876,7 & 875,6 & +1,1 & 0,14 & 0,886 \\
+\hline
+\end{tabular}
+
+\vspace{2pt}
+\begin{minipage}{0.92\textwidth}\footnotesize \textit{p}: Mann--Whitney bilateral, ajustado por Holm sobre os 22 testes distintos.\end{minipage}
+\fonteautor
+\end{table}
+
+Quatro das oito comparações foram estatisticamente significativas, todas com B ligeiramente mais rápido. As diferenças, contudo, não passaram de 1,6~s em termos absolutos. Em termos relativos, foram de 0,6\% no cenário 1, em que o \texttt{apply} dura mais de dois minutos, a cerca de 10\% no cenário 3, em que dura cerca de 5~s, o que equivale a meio segundo. Elas só são detectáveis porque a dispersão dessas medições é muito baixa: desvio-padrão de 0,1 a 0,4~s no cenário 3, por exemplo. No cenário 2, em que a substituição dos nós \textit{spot} faz o tempo variar em minutos, não houve diferença significativa.
+
+Houve também valores extremos isolados. Na reversão do cenário 1 em B, a segunda repetição levou 255,0~s, quase o dobro da mediana de 131,9~s, o que elevou a média para 143,8~s e o desvio-padrão para 35,26~s (Tabela~\ref{tab:descritivas_c1}). Na mudança do cenário 4 em A, uma repetição levou 70,5~s, contra a mediana de 53,6~s. A causa desses picos não foi identificada, pois os \textit{scripts} de coleta descartavam a saída do Terraform. Eles não alteram as medianas, mas o de 255,0~s afeta o teste. Excluído, o que se verificou apenas depois da coleta, a reversão do cenário 1 passaria a ter diferença significativa, com \textit{p} ajustado de 0,028 em vez de 0,100, e, pelo ajuste de Holm, também a do cenário 4, com 0,042 em vez de 0,056. Como as diferenças entre as medianas continuariam de 0,5 e 1,5~s, a conclusão sobre o tempo de \texttt{apply} não muda. Os resultados da Tabela~\ref{tab:apply} incluem todas as medições.
+
+\section{Alcance das mudanças}
+\label{sec:resultados_alcance}
+
+O número de recursos afetados por cada operação foi idêntico nas duas variantes e constante nas 12 repetições: um recurso criado na mudança e destruído na reversão nos cenários 1 e 3, dois recursos alterados no lugar (o \textit{template} de lançamento e o \textit{node group}) no cenário 2 e um recurso alterado no cenário 4.
+
+Na variante B, nenhuma mudança alcançou as raízes posteriores à afetada. Nos cenários 1, 2 e 3, que tocam a raiz \texttt{eks}, os 72 \texttt{plans} da raiz \texttt{helm}, resultado de três cenários, duas fases e 12 repetições, terminaram sem nenhuma alteração a aplicar.
+
+\section{Falhas operacionais}
+\label{sec:resultados_falhas}
+
+Além das medições, a execução produziu um resultado não previsto no desenho: três falhas do Terraform ao criar ou destruir a infraestrutura, todas com a mesma causa: uma dependência de ordem entre recursos que o código não declara (Quadro~\ref{quad:falhas}). Nenhuma ocorreu durante as operações medidas, e nenhuma afetou os dados.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Falhas operacionais observadas durante a execução.}
+\label{quad:falhas}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{5.8cm}|>{\raggedright\arraybackslash}p{5.1cm}|}
+\hline
+\textbf{Variante e operação} & \textbf{O que ocorreu} & \textbf{Dependência não declarada} \\
+\hline
+A: \texttt{apply} & Uma leitura (\texttt{data}) do provedor \gls{OIDC}, que nenhum bloco utiliza, foi executada em paralelo com a criação do provedor e falhou por não encontrá-lo, depois de os 49 recursos terem sido criados. & A leitura depende do provedor; em B, a ordem entre as raízes \texttt{eks} e \texttt{helm} garantia isso. \\
+\hline
+A: \texttt{destroy} & O \textit{node group} foi destruído em paralelo com o \textit{Ingress}. Sem nós, o \textit{Load Balancer Controller} parou, o \textit{Ingress} ficou retido e o \gls{ALB} criado pelo controlador ficou órfão, impedindo a remoção do \textit{Internet Gateway}. & Os objetos Kubernetes precisam sair antes dos nós; em B, a raiz \texttt{helm} é destruída inteira antes da \texttt{eks}. \\
+\hline
+B: \texttt{destroy} & Na raiz \texttt{helm}, o papel \gls{IAM} do controlador foi destruído em paralelo com o \textit{Ingress}. Sem permissão, o controlador não liberou o \textit{Ingress}, e a destruição parou na primeira raiz, mantendo \texttt{eks}, \texttt{iam} e \texttt{vpc} no ar. & O \textit{Ingress} precisa sair antes do papel do controlador; as duas coisas estão na mesma raiz. \\
+\hline
+\end{tabular}
+\fonteautor
+\end{quadro}
+
+As duas primeiras falhas só ocorreram na variante A: em B, a fronteira entre \textit{stacks} impunha, implicitamente, a ordem que faltava ao código. A terceira mostra que essa proteção vale apenas \emph{entre} \textit{stacks}: dentro da raiz \texttt{helm} da variante B, o mesmo tipo de dependência não declarada interrompeu a destruição. As falhas de destruição exigiram a remoção manual do \gls{ALB} e dos recursos associados, criados pelo controlador fora do Terraform. A primeira falha foi corrigida na derivação da variante A (Seção~\ref{subsec:variavel_independente}); para a segunda, o \textit{script} de execução passou a destruir os objetos Kubernetes antes do restante da raiz.

@@ -1,0 +1,25 @@
+% resumo em português
+\begin{resumo}[Resumo]
+\noindent As recomendações sobre como estruturar o código de Infraestrutura como Código vêm sobretudo da literatura profissional, e são escassos os estudos científicos que avaliem empiricamente os padrões de \textit{stack} que ela descreve. Este trabalho compara experimentalmente dois desses padrões, o \textit{Monolithic Stack}, que reúne toda a infraestrutura numa única unidade de implantação, e o \textit{Micro Stack}, que a divide em várias, quanto ao tempo de planejamento e de aplicação de operações de mudança e à estrutura do código. Um mesmo \textit{cluster} Kubernetes na Amazon Web Services, com 43 blocos de recurso e partindo de um repositório publicado, foi implementado em Terraform segundo os dois padrões, mantendo constantes os recursos, a ferramenta e o ambiente. Em vez da criação da infraestrutura, mediram-se quatro operações de manutenção, cada uma repetida doze vezes por padrão, num total de 96 ciclos de mudança e reversão, além de métricas estáticas do código. Os resultados foram analisados com o teste de Mann--Whitney, correção de Holm e tamanho de efeito. Planejar apenas o \textit{stack} alterado foi de 15\% a 58\% mais rápido no \textit{Micro Stack}, sem sobreposição entre as distribuições; incluindo os \textit{stacks} dependentes, o planejamento ficou de 29\% a 35\% mais lento que no monolito, resultado a ser lido com cautela, pois as variantes foram coletadas em dias diferentes. O tempo de aplicação das mudanças, dominado pela nuvem, praticamente não variou entre os padrões. A divisão reduziu de 43 para 14 o maior conjunto de recursos atingível por uma operação, ao custo de 6\% a 11\% mais código e de dependências entre \textit{stacks} que deixam de ser verificadas a cada plano. A execução revelou ainda três falhas causadas por dependências de ordem não declaradas, duas delas escondidas pela fronteira entre \textit{stacks}. Conclui-se que o ganho do \textit{Micro Stack} é condicional: depende de as dependências entre os \textit{stacks} serem explícitas e conhecidas.
+
+ \vspace{\onelineskip}
+
+ \noindent
+ \textbf{Palavras-chave}: Infraestrutura como Código. Terraform. Padrões de \textit{stack}. Experimento controlado. Computação em nuvem.
+\end{resumo}
+
+
+
+% resumo em inglês
+\begin{resumo}[Abstract]
+\begin{otherlanguage*}{english}
+
+\noindent Guidance on how to structure Infrastructure as Code comes mostly from practitioner literature, and scientific studies that empirically evaluate the stack patterns it describes are scarce. This work experimentally compares two of these patterns, the Monolithic Stack, which places all infrastructure in a single deployment unit, and the Micro Stack, which splits it into several, in terms of the planning and apply time of change operations and of code structure. The same Kubernetes cluster on Amazon Web Services, with 43 resource blocks and taken from a published repository, was implemented in Terraform following both patterns, keeping resources, tool and environment constant. Instead of the initial provisioning, four maintenance operations were measured, each repeated twelve times per pattern, for a total of 96 change-and-revert cycles, alongside static code metrics. Results were analyzed with the Mann--Whitney test, Holm correction and effect sizes. Planning only the changed stack was 15\% to 58\% faster under the Micro Stack, with no overlap between the distributions; when the dependent stacks were planned as well, planning was 29\% to 35\% slower than in the monolith, a result to be read with caution, since the variants were measured on different days. The time to apply the changes, dominated by the cloud provider, barely differed between the patterns. Splitting reduced the largest set of resources reachable by a single operation from 43 to 14, at the cost of 6\% to 11\% more code and of cross-stack dependencies that are no longer checked on every plan. The runs also exposed three failures caused by undeclared ordering dependencies, two of them concealed by the stack boundaries. The Micro Stack's advantage is therefore conditional: it depends on the dependencies between stacks being explicit and known.
+
+   \vspace{\onelineskip}
+
+   \noindent
+      \textbf{Keywords}: Infrastructure as Code. Terraform. Stack patterns. Controlled experiment. Cloud computing.
+
+  \end{otherlanguage*}
+ \end{resumo}

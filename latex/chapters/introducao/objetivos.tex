@@ -1,0 +1,22 @@
+\section{Objetivos}
+\label{sec:objetivos}
+
+Para responder ao problema de pesquisa, define-se um objetivo geral, que expressa o propósito do trabalho, desdobrado em objetivos específicos que correspondem às etapas necessárias para alcançá-lo.
+
+\subsection{Objetivo Geral}
+\label{sub:objetivogeral}
+
+Avaliar experimentalmente o efeito do padrão de \textit{stack} sobre o custo de manutenção de uma infraestrutura em nuvem gerida com \gls{IaC}, comparando \textit{Monolithic Stack} e \textit{Micro Stack} \cite{morris2025infrastructure} numa mesma infraestrutura implementada em Terraform.
+
+\subsection{Objetivos Específicos}
+\label{sub:objetivosespecifos}
+
+\begin{itemize}
+    \item \textbf{OE1}: Implementar uma mesma infraestrutura, um \textit{cluster} Kubernetes na \gls{AWS}, a partir de um repositório publicado, segundo os dois padrões, mantendo idêntico o conjunto de recursos.
+    \item \textbf{OE2}: Definir e executar um protocolo reproduzível para medir o tempo de planejamento e de aplicação de operações de mudança sobre a infraestrutura já existente.
+    \item \textbf{OE3}: Comparar estatisticamente os dois padrões quanto ao tempo de planejamento e de aplicação dessas operações.
+    \item \textbf{OE4}: Caracterizar, por meio de métricas estáticas do código, as diferenças estruturais que acompanham cada padrão.
+    \item \textbf{OE5}: Discutir as implicações dos resultados para a escolha do padrão de \textit{stack} em projetos de \gls{IaC}.
+\end{itemize}
+
+Os objetivos OE3 e OE4 correspondem às questões de pesquisa formuladas na Seção~\ref{sec:questoes_pesquisa}; OE1 e OE2 são os meios para respondê-las, e OE5 é tratado no Capítulo~\ref{chap:discussao}.

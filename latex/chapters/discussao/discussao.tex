@@ -1,0 +1,61 @@
+\chapter{Discussão}
+\label{chap:discussao}
+
+Este capítulo interpreta os resultados do Capítulo~\ref{chap:resultados}. Primeiro, responde às três questões de pesquisa. Em seguida, discute o que os resultados dizem sobre os dois padrões: o ganho do \textit{Micro Stack} é condicional, a divisão em \textit{stacks} converte dependências em vez de eliminá-las, e a fronteira entre \textit{stacks} pode esconder dependências que o código não declara. Por fim, relaciona os achados à literatura e extrai implicações práticas. As limitações do estudo são tratadas no Capítulo~\ref{chap:ameacas_validade}.
+
+\section{Respostas às questões de pesquisa}
+\label{sec:respostas_qp}
+
+\textbf{QP1: o padrão afeta o tempo de planejamento?} Sim, e de forma consistente, mas o sentido do efeito depende do que se planeja. Considerada apenas a raiz que a mudança toca, o \textit{Micro Stack} planejou de 15\% a 58\% mais rápido em todos os cenários, sem nenhuma sobreposição entre as distribuições. Considerados também os \textit{stacks} posteriores, ele foi de 29\% a 35\% mais lento nos três cenários que têm \textit{stacks} posteriores. O sentido desse efeito é consistente, mas sua magnitude deve ser lida com cautela, porque as variantes foram coletadas em dias diferentes (Seção~\ref{sec:validade_interna}). Em termos absolutos, as diferenças são de poucos segundos. O monolito planejou cada mudança em 12 a 15~s, e o \textit{Micro Stack}, em cerca de 6~s na raiz \texttt{eks} e 11~s na raiz \texttt{helm}. É pouco diante do tempo de aplicação quando a mudança substitui recursos, mas o \texttt{plan} é executado com mais frequência que o \texttt{apply}, a cada revisão de uma mudança, e o custo de planejar um \textit{stack} monolítico tende a crescer com o número de recursos sob o estado (Seção~\ref{sec:validade_externa}). A resposta, portanto, não é \enquote{o \textit{Micro Stack} é mais rápido}, e sim \enquote{o \textit{Micro Stack} é mais rápido se o operador planejar apenas o \textit{stack} que alterou}.
+
+\textbf{QP2: o padrão afeta o tempo de aplicação?} Não, em termos práticos. As diferenças não passaram de 1,6~s, e o tempo de \texttt{apply} foi determinado pela natureza da mudança: de cinco segundos para uma regra de \textit{security group} a quinze minutos para a substituição de nós. É o tempo que a \gls{AWS} leva para criar ou alterar os recursos, e esse tempo não depende de como o código está organizado. As diferenças estatisticamente significativas existem porque a dispersão é muito baixa, não porque sejam relevantes para quem opera a infraestrutura.
+
+\textbf{QP3: que diferenças estruturais acompanham cada padrão?} O \textit{Micro Stack} reduz o maior conjunto de recursos sob um mesmo estado de 43 para 14 e, em troca, exige de 6\% a 11\% mais código e complexidade, concentrados no que cada raiz precisa repetir para atravessar as fronteiras. Os blocos que descrevem os recursos, por outro lado, são praticamente os mesmos nos dois padrões; o que o \textit{Micro Stack} acrescenta são blocos pequenos de configuração.
+
+\section{O ganho do \textit{Micro Stack} é condicional}
+\label{sec:ganho_condicional}
+
+O resultado mais claro do experimento é também o mais fácil de ler errado. Que o \texttt{plan} da raiz afetada seja mais rápido no \textit{Micro Stack} era previsível: o Terraform consulta, antes de planejar, o estado real de cada recurso sob o estado, e uma raiz com 14 recursos tem menos a consultar do que uma com 49. A variante A, de fato, gastou entre 12 e 15~s em qualquer mudança, fosse ela a inclusão de uma regra ou a troca de todos os nós. Esse custo cresce com o tamanho do \textit{stack}, não com o tamanho da mudança. Essa é uma propriedade do \textit{Monolithic Stack} que o experimento torna mensurável.
+
+O ganho, porém, só se realiza se o operador confiar na fronteira entre os \textit{stacks}. Ao alterar a raiz \texttt{eks}, quem opera um \textit{Micro Stack} precisa decidir se planeja também a raiz \texttt{helm}, que lê as saídas da primeira. Se planejar, paga mais do que pagaria no monolito, porque cada raiz repete suas próprias leituras de estado e de provedores. Se não planejar, assume que a mudança não alterou nenhuma saída consumida adiante.
+
+Neste experimento, essa suposição se confirmou: nos 72 \texttt{plans} das raízes posteriores, nenhuma alteração apareceu. Isso não autoriza a generalização. Os cenários foram escolhidos como operações de manutenção típicas, e nenhum deles alterava uma saída consumida por outro \textit{stack}; uma mudança no nome do \textit{cluster} ou nas sub-redes, por exemplo, vazaria. O que o experimento mostra é que a vantagem do \textit{Micro Stack} pressupõe conhecimento explícito de quais saídas cada \textit{stack} consome, e é justamente esse conhecimento que permite planejar só o necessário.
+
+O mesmo raciocínio vale para o raio de impacto. A redução de 43 para 14 recursos sob um mesmo estado é uma redução do impacto \emph{potencial}: limita o que um erro de operação pode atingir. Nas operações medidas, o número de recursos efetivamente alterados foi idêntico nas duas variantes, porque mudanças corretas tocam apenas o que precisam tocar. A proteção do \textit{Micro Stack} aparece quando algo dá errado, não quando dá certo; por isso, não se manifesta em tempo de execução.
+
+\section{Dependências não desaparecem, mudam de natureza}
+\label{sec:dependencias}
+
+As métricas do TerraMetrics mostram que a divisão em \textit{stacks} não reduz o número de dependências declaradas: elas somam 176 no \textit{Monolithic Stack} e 182 no \textit{Micro Stack}. O que muda é a sua natureza. No monolito, 111 dependências são referências diretas a recursos, resolvidas pelo próprio Terraform num único grafo e num único plano. No \textit{Micro Stack}, 24 delas passam a depender do que outra execução produziu: 22 usam as dez saídas lidas de estado remoto, e duas consultam o \textit{cluster} diretamente na \gls{AWS} (Seção~\ref{subsec:resultados_terrametrics}).
+
+Essa conversão tem uma consequência que as métricas estáticas não capturam. Uma referência direta é verificada a cada plano: se o recurso referenciado mudar, o Terraform recalcula tudo o que depende dele. Uma leitura de estado remoto é um contrato entre execuções: a raiz \texttt{helm} lê o que a raiz \texttt{eks} gravou da última vez que foi aplicada, e nada garante que essa leitura esteja atualizada. O acoplamento entre os \textit{stacks} continua existindo; ele apenas deixa de ser verificado automaticamente e passa a depender da ordem em que as raízes são aplicadas. É a dificuldade de integração entre \textit{stacks} que \citeonline{ntentos2022assessing} associam ao \textit{Micro Stack} e que, curiosamente, o modelo arquitetural desses mesmos autores não representa, por não ter um tipo de conector para dependências entre \textit{stacks}.
+
+\section{A fronteira entre \textit{stacks} esconde dependências não declaradas}
+\label{sec:ordem_implicita}
+
+As três falhas operacionais descritas na Seção~\ref{sec:resultados_falhas} não faziam parte do desenho, mas são talvez o resultado de maior alcance do trabalho. Todas têm a mesma causa: uma dependência de ordem entre recursos que o código não declara. E todas revelam algo sobre o papel da fronteira entre \textit{stacks}.
+
+Nas duas primeiras, ocorridas no \textit{Monolithic Stack}, a ordem que faltava ao código era garantida, no repositório original, pela sequência de execução das raízes: a raiz \texttt{helm} só é aplicada depois da \texttt{eks} e só é destruída antes dela. Ao fundir as raízes, essa garantia desapareceu, e o Terraform passou a executar em paralelo operações que dependiam uma da outra. O monolito, portanto, não criou esses defeitos, apenas os \emph{expôs}. Eles já estavam no código publicado, mascarados pela fronteira entre \textit{stacks}.
+
+A terceira falha mostra o limite dessa proteção. Dentro da raiz \texttt{helm} do \textit{Micro Stack}, o \textit{Ingress}, o controlador que o administra e o papel \gls{IAM} desse controlador convivem sem ordem declarada, e a destruição falhou pelo mesmo motivo. A fronteira entre \textit{stacks} impõe ordem \emph{entre} eles, não \emph{dentro} de cada um.
+
+Duas lições se extraem daí. A primeira é que a ordem de execução dos \textit{stacks} funciona como uma declaração de dependência implícita, que não aparece em nenhuma métrica estática e só se manifesta quando a estrutura muda, como ao fundir, dividir ou reorganizar \textit{stacks}. Uma refatoração estrutural de \gls{IaC}, por isso, pode quebrar uma infraestrutura que funcionava sem que nenhuma linha de recurso tenha mudado. A segunda é que as falhas de destruição envolveram o \gls{ALB} e os grupos de segurança gerados pelo controlador, recursos criados fora do Terraform, que ele não conhece e, portanto, não consegue remover. Em infraestruturas que combinam Terraform e controladores Kubernetes, o ciclo de vida desses recursos precisa de atenção explícita, independentemente do padrão de \textit{stack}.
+
+\section{Relação com a literatura}
+\label{sec:relacao_literatura}
+
+\citeonline{morris2025infrastructure} trata o \textit{Monolithic Stack} como antipadrão, entre outros motivos por concentrar num único estado tudo o que uma mudança pode afetar. Os resultados confirmam parcialmente essa avaliação: o custo de planejar cresce com o tamanho do \textit{stack}, e o maior conjunto de recursos sob um estado é três vezes maior no monolito. Mas eles também qualificam a alternativa. O \textit{Micro Stack} cobra em código, em dependências entre execuções e em decisões operacionais que o monolito não exige, e sua vantagem em tempo depende de como é operado.
+
+Em relação aos estudos que motivaram este trabalho, a contribuição está no formato da comparação. \citeonline{sankiti2025iac} relatam ganhos de uma infraestrutura em Terraform organizada de forma modular, mas comparam-na a uma implantação manual, e não a outra organização do mesmo código. \citeonline{regvart2026controlled} medem com rigor o tempo de provisionamento, mas comparam ferramentas entre si, com o código fixo. \citeonline{ntentos2022assessing} avaliam a conformidade a padrões de agrupamento em \textit{stacks}, mas de forma estática e sobre modelos reconstruídos manualmente. Este trabalho mantém a ferramenta e os recursos fixos e varia apenas o padrão, medindo o efeito sobre operações reais de mudança, formato de comparação que a literatura levantada não apresentava.
+
+\section{Implicações práticas}
+\label{sec:implicacoes}
+
+Para quem estrutura \gls{IaC} em ambientes semelhantes ao estudado, os resultados sugerem:
+
+\begin{itemize}
+    \item \textbf{Dividir em \textit{stacks} compensa quando se planeja apenas o \textit{stack} alterado.} Isso exige um mapa explícito de quais saídas cada \textit{stack} produz e consome; sem ele, a tendência é planejar todos os \textit{stacks} a cada mudança, e o ganho se inverte.
+    \item \textbf{O tempo de aplicação não é argumento para escolher um padrão.} Ele é dominado pela nuvem; a escolha deve se basear no custo de planejar, no raio de impacto potencial e no custo de manter as fronteiras.
+    \item \textbf{Declarar explicitamente as dependências de ordem}, em especial entre objetos Kubernetes, seus controladores e os recursos de que eles dependem, em vez de confiar na ordem de execução dos \textit{stacks}.
+    \item \textbf{Tratar a reorganização de \textit{stacks} como mudança de risco}, a ser testada com criação \emph{e} destruição completas, já que ela pode expor dependências que a estrutura anterior escondia.
+\end{itemize}

@@ -1,0 +1,126 @@
+\chapter{Trabalhos Relacionados}
+\label{chap:trabalhos_relacionados}
+
+Este capítulo situa o trabalho em relação à pesquisa sobre \gls{IaC}. Os estudos considerados vêm de uma revisão exploratória da literatura, não sistemática, conduzida em quatro etapas (Quadro~\ref{quad:busca}). A primeira, feita quando o trabalho ainda se propunha a avaliar padrões de projeto (\textit{design patterns}) em \gls{IaC} de forma ampla, foi um levantamento sobre padrões, antipadrões e boas práticas de \gls{IaC}, principalmente no IEEE Xplore e no Google Scholar. As duas seguintes foram buscas direcionadas: uma por estudos publicados a partir de 2023 que relatassem métricas medidas, outra por trabalhos sobre composição, acoplamento e estrutura de implantação. A última consultou as referências do artigo de \citeonline{sankiti2025iac}, de onde vem o artefato do experimento. Das 37 publicações reunidas nessas etapas, discutem-se aqui as que atendem a pelo menos um de três critérios: medir resultados operacionais de \gls{IaC}, relacionar a estrutura ou a evolução do código a consequências observadas ou tratar da composição de implantações em \textit{stacks}. Foram excluídos os estudos cujo objeto é outro, como segurança, testes, geração de código e redes, os que não relatam resultados medidos e, entre estudos sobre o mesmo tema, os menos próximos deste trabalho. Restaram doze.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Etapas da revisão da literatura.}
+\label{quad:busca}
+\small
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{5.4cm}|c|c|}
+\hline
+\textbf{Etapa} & \textbf{Fonte} & \textbf{Critério} & \textbf{Reunidos} & \textbf{Discutidos} \\
+\hline
+1 & IEEE Xplore e Google Scholar & Padrões de projeto, antipadrões e boas práticas de \gls{IaC} & 18 & 6 \\
+\hline
+2 & Busca direcionada & A partir de 2023, com métricas medidas & 11 & 4 \\
+\hline
+3 & Busca direcionada & Composição, acoplamento e estrutura de implantação & 7 & 2 \\
+\hline
+4 & Referências de \citeonline{sankiti2025iac} & Consulta às referências (\textit{snowballing}) & 1 & 0 \\
+\hline
+V & IEEE Xplore, Google Scholar e OpenAlex & Buscas de verificação (Quadro~\ref{quad:verificacao}) & 2 & 0 \\
+\hline
+\multicolumn{3}{|r|}{\textbf{Total}} & \textbf{39} & \textbf{12} \\
+\hline
+\end{tabular}
+\fonteautor
+\end{quadro}
+
+Para verificar a cobertura, quatro buscas com termos fixos, uma para a primeira etapa e uma para cada linha do capítulo, foram executadas em 2 de dezembro de 2026 no IEEE Xplore, no Google Scholar e no OpenAlex, base bibliográfica aberta que registra a consulta e o total de resultados. As buscas foram restritas a publicações de 2019 a 2026, e examinaram-se os 20 primeiros resultados de cada base (Quadro~\ref{quad:verificacao}). Os termos exatos usados em cada base estão no repositório do trabalho. Juntas, as quatro buscas recuperaram 10 dos 12 estudos discutidos. Os outros dois, de \citeonline{sokolowski2023decentralizing} e de \citeonline{hassan2024state}, tratam de temas que essas buscas não cobriam, a descentralização da \gls{IaC} entre equipes e a reconciliação do estado. Ambos ficaram em primeiro lugar em duas buscas temáticas complementares, formuladas depois de identificadas essas ausências e executadas apenas no OpenAlex. As buscas retornaram ainda dois trabalhos que não constavam do acervo, ambos de Sokolowski: um sobre infraestruturas que se reconfiguram dinamicamente \cite{sokolowski2022dynamic}, cujo objeto difere deste trabalho, e a tese de doutorado do autor \cite{sokolowski2024reliable}, que trata da coordenação de implantações entre equipes, tema dos trabalhos dele já discutidos neste capítulo. Nenhum dos dois atende aos critérios de inclusão. Por ser exploratória, a revisão não garante que todo estudo relevante tenha sido encontrado.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Buscas de verificação da cobertura.}
+\label{quad:verificacao}
+\small
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{6.6cm}|c|}
+\hline
+\textbf{Busca} & \textbf{Verifica} & \textbf{Termos} & \textbf{Estudos} \\
+\hline
+B0 & Etapa 1 & \texttt{\textquotedbl{}infrastructure as code\textquotedbl{} AND (\textquotedbl{}design patterns\textquotedbl{} OR \textquotedbl{}patterns\textquotedbl{} OR \textquotedbl{}antipatterns\textquotedbl{} OR \textquotedbl{}best practices\textquotedbl{})} & 3 \\
+\hline
+B1 & Resultados operacionais & \texttt{(\textquotedbl{}infrastructure as code\textquotedbl{} OR \textquotedbl{}Terraform\textquotedbl{}) AND (\textquotedbl{}provisioning time\textquotedbl{} OR \textquotedbl{}deployment time\textquotedbl{} OR \textquotedbl{}performance evaluation\textquotedbl{})} & 2 \\
+\hline
+B2 & Composição em \textit{stacks} & \texttt{\textquotedbl{}infrastructure as code\textquotedbl{} AND (\textquotedbl{}stack\textquotedbl{} OR \textquotedbl{}composition\textquotedbl{} OR \textquotedbl{}coupling\textquotedbl{} OR \textquotedbl{}deployment coordination\textquotedbl{})} & 4 \\
+\hline
+B3 & Qualidade e evolução & \texttt{(\textquotedbl{}infrastructure as code\textquotedbl{} OR \textquotedbl{}Terraform\textquotedbl{}) AND (\textquotedbl{}metrics\textquotedbl{} OR \textquotedbl{}smells\textquotedbl{} OR \textquotedbl{}code quality\textquotedbl{} OR \textquotedbl{}dependency updates\textquotedbl{})} & 3 \\
+\hline
+B4 & Reconciliação do estado (complementar) & \texttt{(\textquotedbl{}infrastructure as code\textquotedbl{} OR Terraform) AND (state OR drift OR reconciliation OR defects)} & 1 \\
+\hline
+B5 & Descentralização entre equipes (complementar) & \texttt{\textquotedbl{}infrastructure as code\textquotedbl{} AND (decentralized OR decentralizing OR teams OR organizations OR \textquotedbl{}cross-stack\textquotedbl{})} & 1 \\
+\hline
+\end{tabular}
+
+\vspace{2pt}
+\begin{minipage}{0.92\textwidth}\footnotesize Termos na sintaxe do IEEE Xplore e do OpenAlex; os do Google Scholar estão no repositório. Estudos: quantos dos 12 discutidos aparecem entre os 20 primeiros resultados de alguma base. B4 e B5 foram executadas apenas no OpenAlex.\end{minipage}
+\fonteautor
+\end{quadro}
+
+Os estudos discutidos se distribuem em três linhas: estudos que medem resultados operacionais de \gls{IaC}, estudos sobre a qualidade e a evolução do código de \gls{IaC} e estudos sobre a composição de implantações em \textit{stacks}. A última seção compara esses estudos ao presente trabalho e delimita a lacuna que ele ocupa.
+
+\section{Medição de resultados operacionais}
+\label{sec:rel_resultados}
+
+\citeonline{regvart2026controlled} conduzem a comparação controlada mais rigorosa encontrada no acervo. A mesma arquitetura de várias camadas na \gls{AWS}, composta por \gls{VPC} em duas zonas de disponibilidade, \gls{NAT}, balanceador de carga, grupo de instâncias e banco de dados, é implementada em Terraform, Pulumi e AWS CloudFormation, e cada implementação é criada e destruída 30 vezes, sempre a partir de uma conta vazia. O Terraform foi o mais rápido para provisionar (253,33~s em média, com desvio-padrão de 8,42~s), seguido do Pulumi (279,37~s) e do CloudFormation (622,97~s), e também para destruir (466,23~s, contra 513,73~s e 578,40~s). Os autores declaram fora do escopo a gestão do ciclo de vida completo da infraestrutura: medem a criação e a destruição, não as mudanças. O desenho deles é o espelho do adotado aqui (arquitetura fixa e ferramenta variável), e dele vem o protocolo de medição do Capítulo~\ref{chap:metodologia}.
+
+\citeonline{sankiti2025iac} propõem uma infraestrutura em Terraform para um \textit{cluster} \gls{EKS} resiliente, com rede, papéis, criptografia, \textit{firewall} de aplicação, \textit{pipeline} de integração contínua e entrega contínua por GitOps. Comparada a uma implantação manual em uma única zona de disponibilidade, a versão em Terraform, distribuída em várias zonas, reduziu o tempo de provisionamento de 45 para 22 minutos, na média de cinco execuções. A comparação, porém, varia vários fatores ao mesmo tempo (automação, número de zonas, uso de instâncias \textit{spot} e \textit{firewall} de aplicação), o que impede atribuir o resultado a qualquer um deles. O repositório citado pelos autores é o artefato deste trabalho.
+
+\citeonline{sokolowski2021deployment} trata da coordenação de implantações interdependentes entre equipes. Num levantamento com 134 profissionais, a maioria relatou que suas aplicações dependem de outras, que essas dependências determinam a ordem de implantação e que a coordenação entre equipes é feita, em geral, manualmente. O autor propõe um mecanismo que substitui as referências entre \textit{stacks} do Pulumi por declarações explícitas de oferta e demanda; numa avaliação inicial, o mecanismo exigiu 14\% e 35\% mais linhas de código que o Pulumi e o AWS CDK, respectivamente, e o tempo de implantação de um único serviço foi semelhante ao do Pulumi. O estudo trata diretamente do custo de dividir uma infraestrutura em \textit{stacks} interdependentes, mas compara sistemas de \gls{IaC}, não padrões de \textit{stack}.
+
+\section{Qualidade e evolução do código de IaC}
+\label{sec:rel_qualidade}
+
+Uma linha numerosa de estudos mede a qualidade do código de \gls{IaC} a partir do próprio código ou do seu histórico. \citeonline{begoug2024terrametrics} apresentam o TerraMetrics, que extrai 40 métricas de código Terraform a partir da sua árvore sintática abstrata; usando a complexidade como indicador de compreensibilidade, a ferramenta obteve precisão média de 88\% e revocação de 97\% em três módulos amplamente usados. É o instrumento empregado nas métricas estáticas deste trabalho.
+
+\citeonline{bessghaier2024prevalence} analisam 82 projetos em Puppet e encontram \textit{smells}, indícios de problemas de projeto, em 74\% dos arquivos de \gls{IaC}, com dois ou mais coocorrendo em mais da metade deles. Os arquivos afetados são modificados 3,8 vezes mais e são 3,3 vezes mais propensos a defeitos, e os \textit{smells} mais frequentes são todos de modularidade, entre eles o de módulos fortemente acoplados. O resultado associa a forma como o código é dividido ao seu custo de manutenção, mas de forma observacional e numa ferramenta de gerência de configuração, não de provisionamento.
+
+Outros estudos examinam como o código de \gls{IaC} muda. \citeonline{begoug2025how} analisam 13.490 \textit{commits} de 131 projetos em Terraform e constatam que apenas 1,2\% deles atualizam dependências de módulos, com defasagem média que chegou a cerca de dez meses em 2024; entre os exemplos, a atualização de versão de um módulo amplamente usado para \gls{EKS} exigiu recriar o \textit{cluster} inteiro. \citeonline{bessghaier2026search} propõem um algoritmo genético que recomenda quais arquivos de \gls{IaC} tendem a mudar junto com um arquivo alterado, acertando em 86\% dos \textit{commits} entre as dez primeiras recomendações, em 20 projetos Ansible e Puppet. \citeonline{bolhuis2024catalog}, a partir de 538 \textit{commits} relacionados a custo em repositórios Terraform, catalogam três padrões e sete antipadrões de custo, definidos no nível dos recursos. \citeonline{hassan2024state} classificam 5.110 defeitos de reconciliação de estado, a etapa em que a ferramenta compara o estado registrado com o real antes de alterar a infraestrutura, em oito categorias, num orquestrador baseado em Ansible.
+
+Esses estudos mostram que a estrutura e a evolução do código de \gls{IaC} têm consequências mensuráveis, mas nenhum deles compara duas estruturas do mesmo código: eles medem o código como foi escrito, não o efeito de escrevê-lo de outra forma.
+
+\section{Composição e acoplamento entre \textit{stacks}}
+\label{sec:rel_composicao}
+
+O trabalho mais próximo deste é o de \citeonline{ntentos2022assessing}. Os autores definem métricas, independentes de tecnologia, para avaliar a conformidade de implantações a práticas de acoplamento, incluindo detectores para os padrões \textit{Monolithic}, \textit{Application Group}, \textit{Service} e \textit{Micro Stack} de Morris e medidas de serviços e componentes por \textit{stack}. Os nomes seguem a 2ª edição do livro; na 3ª, o \textit{Service Stack} passou a se chamar \textit{Single Service Stack}. As métricas são aplicadas a modelos arquiteturais de três sistemas de microsserviços e de variantes construídas a partir deles, e conseguem identificar o padrão adotado e acompanhar as melhorias introduzidas nas variantes. Há, portanto, a mesma ideia de variar o agrupamento em \textit{stacks} de um mesmo sistema. A diferença está no que se mede: um escore de conformidade calculado sobre um modelo reconstruído manualmente, que descreve o próprio padrão, e não um efeito de adotá-lo. Nada é implantado nem cronometrado. O próprio artigo afirma, com base em Morris, que alterar um \textit{stack} monolítico maior é mais arriscado que alterar um menor, afirmação que ele não mede.
+
+\citeonline{queval2025understandability}, do mesmo grupo, avaliam se modelos e métricas desse tipo ajudam pessoas a compreender práticas de acoplamento em \gls{IaC}. Num experimento controlado com estudantes de mestrado sobre dois sistemas, a correção das respostas subiu de 0,46 para 0,72 e de 0,41 para 0,74 com o apoio dos modelos, com tamanho de efeito grande (\textit{delta} de Cliff de 0,76 e 0,77), sem diferença significativa de tempo. O estudo mede compreensão humana, não um resultado operacional da escolha do padrão.
+
+\citeonline{sokolowski2023decentralizing} discutem as limitações da \gls{IaC} em organizações com várias equipes. Entre elas, a de que as referências entre \textit{stacks} são dinamicamente tipadas: a implantação de um \textit{stack} pode falhar por causa de outro, mantido por outra equipe, sem que a falha possa ser detectada antes de a implantação começar. É uma formulação conceitual do custo de integração que este trabalho mede.
+
+\section{Síntese e lacuna}
+\label{sec:rel_lacuna}
+
+O Quadro~\ref{quad:relacionados} compara os estudos mais próximos ao presente trabalho segundo o que variam e o que medem.
+
+\begin{quadro}[htbp]
+\centering
+\caption{Comparação entre os trabalhos relacionados e este trabalho.}
+\label{quad:relacionados}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{1.4cm}|}
+\hline
+\textbf{Estudo} & \textbf{O que varia} & \textbf{O que mede} & \textbf{Padrão de \textit{stack}?} & \textbf{Mudan\-ças?} \\
+\hline
+\citeonline{regvart2026controlled} & Ferramenta & Tempo de criação e destruição & Não & Não \\
+\hline
+\citeonline{sankiti2025iac} & Manual × \gls{IaC}, entre outros & Tempo, custo, disponibilidade & Não & Não \\
+\hline
+\citeonline{sokolowski2021deployment} & Sistema de \gls{IaC} & Linhas de código, tempo de implantação & Não & Não \\
+\hline
+\citeonline{bessghaier2024prevalence} & --- (observacional) & \textit{Smells}, mudanças, defeitos & Não & Histó\-rico \\
+\hline
+\citeonline{begoug2025how} & --- (observacional) & Atualização de dependências & Não & Histó\-rico \\
+\hline
+\citeonline{ntentos2022assessing} & Agrupamento em \textit{stacks} & Conformidade, sobre modelo & Sim & Não \\
+\hline
+\citeonline{queval2025understandability} & Apoio de modelos & Compreensão humana & Não & Não \\
+\hline
+\textbf{Este trabalho} & \textbf{Padrão de \textit{stack}} & \textbf{Tempo de \texttt{plan} e \texttt{apply}, alcance, estrutura} & \textbf{Sim} & \textbf{Sim} \\
+\hline
+\end{tabular}
+\fonteautor
+\end{quadro}
+
+Os estudos se dividem em dois grupos que não se encontram. De um lado, os que medem resultados operacionais (tempo de provisionamento, custo e defeitos) comparam ferramentas, comparam \gls{IaC} com operação manual ou observam o histórico de projetos, mas não variam a estrutura do código. De outro, os que tratam da estrutura em \textit{stacks} avaliam a conformidade a padrões sobre modelos ou a compreensão humana, sem implantar a infraestrutura. Nenhum dos estudos levantados mede um resultado operacional de um padrão de \textit{stack} contra outro, mantendo a ferramenta e os recursos fixos, e nenhum mede o custo de operações de mudança sobre uma infraestrutura já existente. A afirmação de que \textit{stacks} maiores tornam as mudanças mais custosas e arriscadas aparece na literatura como premissa, derivada de \citeonline{morris2025infrastructure}, e não como resultado medido. É essa lacuna que o presente trabalho ocupa.

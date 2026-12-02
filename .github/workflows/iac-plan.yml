@@ -1,0 +1,88 @@
+name: IaC — plan / apply / destroy
+
+# Manual. Exige credenciais AWS e um bucket S3 para os states.
+#
+# Secrets esperados:
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY   (ou troque pelo bloco OIDC)
+#   TF_STATE_BUCKET                            bucket S3 ja existente
+#
+# `destroy` so roda se o campo de confirmacao repetir a letra da variante —
+# os recursos incluem um cluster EKS, e um clique errado custa caro.
+
+on:
+  workflow_dispatch:
+    inputs:
+      variante:
+        description: "Variante estrutural"
+        required: true
+        default: "b"
+        type: choice
+        options: ["a", "b"]
+      acao:
+        description: "Operacao"
+        required: true
+        default: "plan"
+        type: choice
+        options: ["plan", "apply", "destroy"]
+      confirmacao:
+        description: "Para destroy: repita a letra da variante"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  executar:
+    name: ${{ inputs.acao }} — variante ${{ inputs.variante }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmacao obrigatoria para destroy
+        if: inputs.acao == 'destroy' && inputs.confirmacao != inputs.variante
+        run: |
+          echo "::error::destroy exige que o campo de confirmacao seja exatamente '${{ inputs.variante }}'"
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.6
+          terraform_wrapper: false
+
+      - name: Credenciais AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+
+      - name: ${{ inputs.acao }}
+        env:
+          TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          AWS_REGION: us-east-2
+        run: ./code/tools/run_variant.sh ${{ inputs.variante }} ${{ inputs.acao }}
+
+      - name: Resumo
+        if: always()
+        run: |
+          ARQ="code/medicoes/variante-${{ inputs.variante }}.tsv"
+          if [ -f "$ARQ" ]; then
+            {
+              echo "## ${{ inputs.acao }} — variante ${{ inputs.variante }}"
+              echo
+              echo '```'
+              cat "$ARQ"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medicoes-variante-${{ inputs.variante }}-${{ github.run_number }}
+          path: code/medicoes/
+          retention-days: 90
+          if-no-files-found: ignore

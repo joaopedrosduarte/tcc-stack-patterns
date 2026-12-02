@@ -1,0 +1,41 @@
+\label{problema}
+
+Com as diferenças destacadas no Quadro~\ref{quad:eras_tecnologia}, é notável, além das melhorias, o surgimento de novos problemas na construção de soluções digitais em nuvens públicas, especialmente relacionados à infraestrutura. Nesse caso, dada a velocidade de provisionamento de recursos juntamente com a remoção das limitações de \textit{hardware} impostas pela Idade do Ferro, ou seja, abundância de \textit{hardware} à disposição, destaca-se a dificuldade de gerenciar a criação de novos recursos e de acompanhar o crescimento da infraestrutura \cite[p.~5]{morris2025infrastructure}. Como qualquer recurso pode ser criado ou alterado por uma chamada de \gls{API}, a infraestrutura de um sistema passa a reunir dezenas ou centenas de recursos, alterados com frequência, crescendo mais depressa do que a capacidade de acompanhá-la. Se o código que a descreve não for estruturado adequadamente, esse crescimento eleva o risco de deriva de configuração (\textit{configuration drift}), em que os recursos reais se afastam do que o código declara \cite[p.~25]{morris2025infrastructure}; de acoplamento não gerenciado entre partes do código, que \citeonline{bessghaier2024prevalence} associam a arquivos mais modificados e mais propensos a defeitos; e de falhas em cascata, em que a implantação de uma parte da infraestrutura falha por causa de outra \cite{sokolowski2023decentralizing}.
+
+Surge, assim, a necessidade de repensar as formas de trabalho e de entender quais seriam as melhores maneiras de realizar essa gestão com eficiência diante desse novo paradigma. Essa necessidade é sustentada pela análise feita por \citeonline{morris2025infrastructure}, que, ao contrastar as duas eras, sintetizou: além da tecnologia, elas diferem na maneira de encarar a mudança, de entregá-la e de estruturar os sistemas (Quadro~\ref{quad:eras_trabalho}).
+
+\begin{quadro}[H]
+\centering
+\caption{Formas de trabalho na Idade do Ferro e na Idade da Nuvem.}
+\label{quad:eras_trabalho}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}p{5.2cm}|}
+\hline
+ & \textbf{Idade do Ferro} & \textbf{Idade da Nuvem} \\
+\hline
+\textbf{Custo de mudança} & Alto & Baixo \\
+\hline
+\textbf{Mudanças são} & Riscos a serem minimizados & Essenciais para melhorar a qualidade \\
+\hline
+\textbf{Uma mudança de planos significa} & Falha de planejamento & Sucesso em aprender e melhorar \\
+\hline
+\textbf{Otimizar para} & Reduzir as oportunidades de falhar & Maximizar a velocidade de melhoria \\
+\hline
+\textbf{Abordagem de entrega} & Grandes lotes, com testes no final & Pequenas mudanças, com testes contínuos \\
+\hline
+\textbf{Arquiteturas} & Monolíticas (menos partes, maiores) & Microsserviços (mais partes, menores) \\
+\hline
+\end{tabular}
+\fonteadapt{\citeonline[p.~6]{morris2025infrastructure}}
+\end{quadro}
+
+As duas eras partem de motivações diferentes. A Idade do Ferro vê a mudança de forma negativa e prefere entregá-la de uma só vez, em grande escala e com longos intervalos. A Idade da Nuvem está ligada ao movimento ágil, com integração contínua de mudanças pequenas e em ciclos curtos. Por isso, não adianta trazer métodos ou padrões de projeto bem estabelecidos, mas criados para a Idade do Ferro, para uma abordagem da Idade da Nuvem.
+
+Um ponto central dessa mudança está na forma de configurar a infraestrutura: enquanto a Idade do Ferro é gerenciada por configurações físicas ou por interfaces gráficas, a Idade da Nuvem deu origem a um método que melhor se ajusta a todos os pontos do Quadro~\ref{quad:eras_trabalho}, a configuração como código, que no contexto da infraestrutura em nuvem é chamada de Infraestrutura como Código, ou \gls{IaC}. Trata-se de uma abordagem cujo nome surgiu entre 2005 e 2010 \cite[p.~7]{morris2025infrastructure} e que consiste em utilizar código para provisionar infraestrutura em vez dos meios mencionados anteriormente, visando adaptar as boas práticas do desenvolvimento de \textit{software} à criação de infraestrutura, enfatizando rotinas de provisionamento consistentes e reproduzíveis, que facilitam a mudança e o teste \cite[p.~4]{morris2025infrastructure}.
+
+Não que ambientes em nuvem não possam ser configurados por interfaces gráficas, mas a configuração como código atende de maneira mais eficiente às particularidades dos provedores de nuvem pública, essencialmente por estabelecer uma lógica estruturada e controlada para a sua forma acelerada, trazendo ordem ao caos, contanto que seja usada de forma organizada e bem pensada. Algumas formas de bom uso seriam modularizar o código para dividir os recursos que serão criados, acrescentar novos blocos em pequenas quantidades, apoiando a integração contínua da infraestrutura, e restringir a criação de recursos a uma estrutura específica.
+
+Diante disso, fica evidente que, tal como no desenvolvimento de um \textit{software}, uma má gestão das configurações feitas em código pode se tornar o principal problema na organização da infraestrutura: um bloco de código gigantesco, que gera lentidão, dificulta o controle de custos e leva à perda da noção de quais e quantos recursos foram criados, à falta de controle sobre quem os cria, o que pode levar a falhas de segurança, e à incerteza sobre qual estrutura de arquivos usar e onde centralizar o código, entre outras questões.
+
+Entre as decisões de estruturação, uma está presente em todo projeto de \gls{IaC} e pode ser medida: qual padrão de \textit{stack} adotar, isto é, em quantas unidades independentes, ou \textit{stacks}, dividir a infraestrutura de um mesmo sistema. A forma extrema do bloco de código gigantesco descrito acima é o \textit{Monolithic Stack}, que reúne toda a infraestrutura numa só unidade e que \citeonline{morris2025infrastructure} trata como antipadrão; no extremo oposto, o \textit{Micro Stack} divide a infraestrutura de um mesmo serviço em vários \textit{stacks}, em geral por camada. A literatura repete a avaliação do monolito como premissa, mas, como mostra o Capítulo~\ref{chap:trabalhos_relacionados}, nenhum estudo levantado mediu o efeito dessa escolha sobre a manutenção de uma infraestrutura real.
+
+Daí o problema desta pesquisa: \textbf{numa mesma infraestrutura em nuvem gerida com Terraform, qual é o efeito de adotar o \textit{Monolithic Stack} ou o \textit{Micro Stack} sobre o tempo de planejamento e de aplicação de operações de mudança e sobre a estrutura do código?} O efeito sobre o tempo de planejamento e o de aplicação corresponde às questões de pesquisa QP1 e QP2, e o efeito sobre a estrutura do código à QP3, todas detalhadas na Seção~\ref{sec:questoes_pesquisa}.

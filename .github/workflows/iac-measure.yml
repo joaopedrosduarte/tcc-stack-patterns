@@ -1,0 +1,57 @@
+name: IaC — métricas estruturais
+
+# Tambem roda sem credenciais. Duas garantias:
+#   1. a derivacao das variantes e deterministica (regenerar nao muda nada);
+#   2. a tabela estrutural do capitulo de Resultados e regerada a cada commit
+#      e publicada no resumo do job.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "code/**"
+      - ".github/workflows/iac-measure.yml"
+  pull_request:
+    paths:
+      - "code/**"
+      - ".github/workflows/iac-measure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: A derivacao e deterministica?
+        run: |
+          python3 code/tools/build_variants.py
+          if ! git diff --exit-code --stat; then
+            echo "::error::regenerar as variantes produziu diferenca — commite o resultado de build_variants.py"
+            exit 1
+          fi
+          echo "regenerar A a partir de B nao produziu diferenca"
+
+      - name: Metricas estruturais
+        run: |
+          {
+            echo "## Métricas estruturais"
+            echo
+            echo '```'
+            python3 code/tools/measure_structure.py
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 code/tools/measure_structure.py | tee estrutura.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metricas-estruturais
+          path: estrutura.txt
+          retention-days: 90

@@ -1,0 +1,27 @@
+\chapter{Introdução}
+\label{chap:contextualizacao}
+\label{chap:introducao}
+
+A computação em nuvem é definida pelo \gls{NIST} como um modelo que permite o acesso sob demanda, pela rede, a um conjunto compartilhado de recursos computacionais configuráveis, como redes, servidores, armazenamento e aplicações, que podem ser provisionados e liberados rapidamente, com mínimo esforço de gerenciamento ou interação com o provedor \cite{mell2011nist}. Entre as características essenciais dessa definição, duas interessam diretamente a este trabalho: o autosserviço sob demanda, pelo qual o próprio usuário obtém recursos sem intervenção humana do provedor, e a elasticidade, a capacidade de alocar e liberar recursos rapidamente, na medida da demanda. Nos provedores de nuvem pública, como a \gls{AWS}, o autosserviço é oferecido por meio de \glspl{API}: todo recurso pode ser criado, alterado e removido por chamadas programáticas, sem contato com o \textit{hardware} que o sustenta.
+
+\citeonline{morris2025infrastructure} descreve essa mudança como a passagem da \enquote{Idade do Ferro} (\textit{Iron Age}) para a \enquote{Idade da Nuvem} (\textit{Cloud Age}), resumida no Quadro~\ref{quad:eras_tecnologia}.
+
+\begin{quadro}[H]
+\centering
+\caption{Mudanças de tecnologia da Idade do Ferro para a Idade da Nuvem.}
+\label{quad:eras_tecnologia}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{5.0cm}|>{\raggedright\arraybackslash}p{5.0cm}|}
+\hline
+ & \textbf{Idade do Ferro} & \textbf{Idade da Nuvem} \\
+\hline
+\textbf{Tipos de recursos} & \textit{Hardware} físico & Recursos virtualizados \\
+\hline
+\textbf{Provisionamento} & Leva semanas & Leva minutos \\
+\hline
+\textbf{Processos} & Manuais & Automatizados \\
+\hline
+\end{tabular}
+\fonteadapt{\citeonline[p.~5]{morris2025infrastructure}}
+\end{quadro}
+
+Na Idade do Ferro, cada servidor corresponde a uma máquina física, e uma mudança depende de aquisição, instalação e configuração manual, o que leva semanas. Na Idade da Nuvem, os recursos são virtualizados e obtidos por autosserviço, e o provisionamento, automatizado, passa a levar minutos. Se a infraestrutura pode ser criada e alterada por chamadas programáticas, ela também pode ser descrita por programas, e é dessa possibilidade que surge a forma de gerenciá-la discutida a seguir.
