@@ -5,7 +5,7 @@ Autor: João Pedro Duarte de Souza. Orientador: Marcelo Arcoverde.
 
 O trabalho compara, num experimento controlado, dois padrões de *stack* descritos por Kief Morris, o **Monolithic Stack** e o **Micro Stack**, aplicados a um mesmo *cluster* Kubernetes (EKS) na AWS, implementado em Terraform. Mede-se o tempo de `plan` e de `apply` de quatro operações de mudança, repetidas 12 vezes em cada padrão, e as diferenças na estrutura do código.
 
-**Texto completo:** [`latex/main.pdf`](latex/main.pdf)
+**Texto completo:** [`TCC_Joao_Pedro_Duarte_de_Souza.pdf`](TCC_Joao_Pedro_Duarte_de_Souza.pdf) (o mesmo arquivo gerado em `latex/main.pdf`)
 
 ## Conteúdo
 
